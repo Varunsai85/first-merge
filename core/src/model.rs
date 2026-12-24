@@ -4,8 +4,8 @@
 
 use std::path::PathBuf;
 
-#[derive(Debug)]
 /// Where HEAD is pointing.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HeadState {
     /// The normal case: on a branch that has commits.
     Branch { name: String },
@@ -18,12 +18,14 @@ pub enum HeadState {
 }
 
 /// A local branch.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BranchInfo {
     /// Short name, such as `main` or `feature/login`.
     pub name: String,
 }
 
 /// Another copy of the repo that this one can fetch from, usually on a server.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteInfo {
     /// The remote's name, such as `origin`.
     pub name: String,
@@ -33,6 +35,7 @@ pub struct RemoteInfo {
 }
 
 /// An overview of a repo: where it is, what HEAD points to, and its branches and remotes.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepoSummary {
     /// The repo's top-level folder.
     pub repo_path: PathBuf,
