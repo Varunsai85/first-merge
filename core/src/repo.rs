@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 /// An open git repository.
 #[derive(Debug)]
 pub struct Repo {
-    inner: gix::Repository,
+    pub(crate) inner: gix::Repository,
 }
 
 impl Repo {
@@ -115,6 +115,6 @@ impl Repo {
 }
 
 /// Turns any gix error into our own [`Error::Read`].
-fn read_error(error: impl Display) -> Error {
+pub(crate) fn read_error(error: impl Display) -> Error {
     Error::Read(error.to_string())
 }

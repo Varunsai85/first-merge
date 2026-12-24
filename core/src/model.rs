@@ -49,3 +49,22 @@ pub struct RepoSummary {
     /// All configured remotes. Empty if the repo has none.
     pub remotes: Vec<RemoteInfo>,
 }
+
+/// One commit in the history.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommitInfo {
+    /// The full ID.
+    pub id: String,
+
+    /// The first few characters of the ID, enough to tell it apart from others in this repo.
+    pub short_id: String,
+
+    /// The first paragraph of the commit message, on one line.
+    pub title: String,
+
+    /// Name of the person who wrote the change.
+    pub author: String,
+
+    /// When the commit was created, in seconds since 1970-01-01 UTC.
+    pub timestamp: i64,
+}

@@ -48,13 +48,15 @@ Every feature has to help answer it.
 ## Status
 
 First Merge is at a very early stage. Today it's a small command-line tool that shows where a
-repository's HEAD is pointing, along with its branches and remotes. Everything under "What it will do" is still
-planned, and a desktop app will come once the core library is ready.
+repository's HEAD is pointing, its branches and remotes, and its latest commits. Everything
+under "What it will do" is still planned, and a desktop app will come once the core library is
+ready.
 
 To try it, install [Rust](https://rustup.rs) and run this from the project folder:
 
 ```sh
 cargo run -p first-merge-cli -- info --repo /path/to/some/repo
+cargo run -p first-merge-cli -- log --repo /path/to/some/repo
 ```
 
 ## How it's built

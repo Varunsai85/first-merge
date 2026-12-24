@@ -26,9 +26,49 @@ pub fn short_list(items: &[String], max: usize) -> String {
 
     format!(
         "{} and {} more",
-        &items[..max].join(", "),
+        items[..max].join(", "),
         (items.len() - max)
     )
+}
+
+const MINUTE: i64 = 60;
+const HOUR: i64 = 60 * MINUTE;
+const DAY: i64 = 24 * HOUR;
+const MONTH: i64 = 30 * DAY;
+const YEAR: i64 = 365 * DAY;
+
+/// Describes how long ago something happened, given the number of seconds since then.
+///
+/// Uses the largest unit that fits and drops the rest, so 90 minutes is `1 hour ago`.
+/// A month counts as 30 days and a year as 365. Anything under a minute is `just now`, and so
+/// is a negative number, which happens when another computer's clock runs ahead.
+pub fn time_ago(seconds: i64) -> String {
+    if seconds >= YEAR {
+        return ago(seconds / YEAR, "year");
+    }
+    if seconds >= MONTH {
+        return ago(seconds / MONTH, "month");
+    }
+    if seconds >= DAY {
+        return ago(seconds / DAY, "day");
+    }
+    if seconds >= HOUR {
+        return ago(seconds / HOUR, "hour");
+    }
+    if seconds >= MINUTE {
+        return ago(seconds / MINUTE, "minute");
+    }
+
+    String::from("just now")
+}
+
+/// Writes a count and its unit, adding an `s` when needed: `1 hour ago`, `5 hours ago`.
+fn ago(count: i64, unit: &str) -> String {
+    if count == 1 {
+        format!("1 {unit} ago")
+    } else {
+        format!("{count} {unit}s ago")
+    }
 }
 
 #[cfg(test)]
@@ -68,5 +108,46 @@ mod tests {
     fn counts_the_items_left_out() {
         let items = list(&["a", "b", "c", "d", "e"]);
         assert_eq!(short_list(&items, 2), "a, b and 3 more");
+    }
+
+    const MINUTE: i64 = 60;
+    const HOUR: i64 = 60 * MINUTE;
+    const DAY: i64 = 24 * HOUR;
+
+    #[test]
+    fn under_a_minute_is_just_now() {
+        assert_eq!(time_ago(0), "just now");
+        assert_eq!(time_ago(59), "just now");
+    }
+
+    #[test]
+    fn time_in_the_future_is_just_now() {
+        assert_eq!(time_ago(-5 * HOUR), "just now");
+    }
+
+    #[test]
+    fn one_of_a_unit_is_singular() {
+        assert_eq!(time_ago(MINUTE), "1 minute ago");
+        assert_eq!(time_ago(HOUR), "1 hour ago");
+        assert_eq!(time_ago(DAY), "1 day ago");
+        assert_eq!(time_ago(30 * DAY), "1 month ago");
+        assert_eq!(time_ago(365 * DAY), "1 year ago");
+    }
+
+    #[test]
+    fn several_of_a_unit_is_plural() {
+        assert_eq!(time_ago(2 * MINUTE), "2 minutes ago");
+        assert_eq!(time_ago(5 * HOUR), "5 hours ago");
+        assert_eq!(time_ago(3 * DAY), "3 days ago");
+        assert_eq!(time_ago(90 * DAY), "3 months ago");
+        assert_eq!(time_ago(800 * DAY), "2 years ago");
+    }
+
+    #[test]
+    fn just_below_the_next_unit_stays_in_the_smaller_one() {
+        assert_eq!(time_ago(HOUR - 1), "59 minutes ago");
+        assert_eq!(time_ago(DAY - 1), "23 hours ago");
+        assert_eq!(time_ago(30 * DAY - 1), "29 days ago");
+        assert_eq!(time_ago(365 * DAY - 1), "12 months ago");
     }
 }

@@ -5,6 +5,7 @@ mod format;
 use clap::{Parser, Subcommand};
 use first_merge_core::repo::Repo;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Understand any repo well enough to land your first contribution.
 #[derive(Parser)]
@@ -22,6 +23,16 @@ enum Command {
         #[arg(long, default_value = ".")]
         repo: PathBuf,
     },
+    /// List the latest commits, newest first
+    Log {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// How many commits to show
+        #[arg(short = 'n', long, default_value_t = 10)]
+        limit: usize,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
@@ -29,6 +40,7 @@ fn main() -> anyhow::Result<()> {
 
     match cli.command {
         Command::Info { repo } => info(&repo),
+        Command::Log { repo, limit } => log(&repo, limit),
     }
 }
 
@@ -52,6 +64,26 @@ fn info(path: &Path) -> anyhow::Result<()> {
     for remote in summary.remotes {
         let url = remote.url.unwrap_or(String::from("(no URL)"));
         println!("Remote:   {} -> {url}", remote.name);
+    }
+
+    Ok(())
+}
+
+/// Prints the latest `limit` commits of the repo at `path`.
+fn log(path: &Path, limit: usize) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let commits = Repo::open(&path)?.commits(limit)?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64;
+
+    if commits.is_empty() {
+        println!("No commits to show.");
+    }
+    for commit in commits {
+        let when = format::time_ago(now.saturating_sub(commit.timestamp));
+        println!(
+            "{}  {when:<14}  {} ({})",
+            commit.short_id, commit.title, commit.author
+        );
     }
 
     Ok(())
