@@ -1,0 +1,48 @@
+//! Plain data types that describe a git repository.
+//!
+//! These types hold data only. Reading git and formatting output happen elsewhere.
+
+use std::path::PathBuf;
+
+#[derive(Debug)]
+/// Where HEAD is pointing.
+pub enum HeadState {
+    /// The normal case: on a branch that has commits.
+    Branch { name: String },
+
+    /// A new repo with no commits yet.
+    Unborn { name: String },
+
+    /// Looking at a commit directly, not a branch.
+    Detached { commit: String },
+}
+
+/// A local branch.
+pub struct BranchInfo {
+    /// Short name, such as `main` or `feature/login`.
+    pub name: String,
+}
+
+/// Another copy of the repo that this one can fetch from, usually on a server.
+pub struct RemoteInfo {
+    /// The remote's name, such as `origin`.
+    pub name: String,
+
+    /// The URL to fetch from, or `None` if no URL is configured.
+    pub url: Option<String>,
+}
+
+/// An overview of a repo: where it is, what HEAD points to, and its branches and remotes.
+pub struct RepoSummary {
+    /// The repo's top-level folder.
+    pub repo_path: PathBuf,
+
+    /// Where HEAD is pointing.
+    pub head_state: HeadState,
+
+    /// All local branches.
+    pub branches: Vec<BranchInfo>,
+
+    /// All configured remotes. Empty if the repo has none.
+    pub remotes: Vec<RemoteInfo>,
+}
