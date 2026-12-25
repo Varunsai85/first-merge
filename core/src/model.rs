@@ -68,3 +68,18 @@ pub struct CommitInfo {
     /// When the commit was created, in seconds since 1970-01-01 UTC.
     pub timestamp: i64,
 }
+
+/// A merge commit and what it brought in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeInfo {
+    /// The merge commit itself.
+    pub commit: CommitInfo,
+
+    /// The branch that was merged in, or `None` if the commit message doesn't say.
+    ///
+    /// Git doesn't store this anywhere else, so an edited message can hide it.
+    pub source_branch: Option<String>,
+
+    /// How many commits the merge brought in, not counting the merge commit.
+    pub commit_count: usize,
+}

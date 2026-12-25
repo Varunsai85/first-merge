@@ -1,6 +1,6 @@
 //! Turns the core's plain data into text for the terminal.
 
-use first_merge_core::model::HeadState;
+use first_merge_core::model::{HeadState, MergeInfo};
 
 /// Describes where HEAD is in plain words.
 pub fn head(state: &HeadState) -> String {
@@ -8,6 +8,19 @@ pub fn head(state: &HeadState) -> String {
         HeadState::Branch { name } => format!("on branch {name}"),
         HeadState::Unborn { name } => format!("on branch {name} (no commits yet)"),
         HeadState::Detached { commit } => format!("detached at commit {commit}"),
+    }
+}
+
+/// Explains a merge in plain words, or shows its title if the branch isn't known.
+pub fn merge(merge: &MergeInfo) -> String {
+    let count = match merge.commit_count {
+        1 => String::from("1 commit"),
+        count => format!("{count} commits"),
+    };
+
+    match &merge.source_branch {
+        Some(branch) => format!("merged {branch} ({count})"),
+        None => format!("{} ({count})", merge.commit.title),
     }
 }
 
@@ -74,6 +87,7 @@ fn ago(count: i64, unit: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use first_merge_core::model::CommitInfo;
 
     /// Builds a `Vec<String>` from string literals, to keep the tests short.
     fn list(items: &[&str]) -> Vec<String> {
@@ -149,5 +163,30 @@ mod tests {
         assert_eq!(time_ago(DAY - 1), "23 hours ago");
         assert_eq!(time_ago(30 * DAY - 1), "29 days ago");
         assert_eq!(time_ago(365 * DAY - 1), "12 months ago");
+    }
+    /// Builds a merge titled `Release 2.0`.
+    fn release(source_branch: Option<&str>, commit_count: usize) -> MergeInfo {
+        MergeInfo {
+            commit: CommitInfo {
+                id: String::from("1234567890"),
+                short_id: String::from("1234567"),
+                title: String::from("Release 2.0"),
+                author: String::from("Test"),
+                timestamp: 0,
+            },
+            source_branch: source_branch.map(String::from),
+            commit_count,
+        }
+    }
+
+    #[test]
+    fn merge_names_the_branch_and_counts_commits() {
+        assert_eq!(merge(&release(Some("dev"), 1)), "merged dev (1 commit)");
+        assert_eq!(merge(&release(Some("dev"), 5)), "merged dev (5 commits)");
+    }
+
+    #[test]
+    fn merge_without_a_branch_shows_the_title() {
+        assert_eq!(merge(&release(None, 2)), "Release 2.0 (2 commits)");
     }
 }

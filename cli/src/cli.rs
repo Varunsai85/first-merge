@@ -1,7 +1,7 @@
-use clap::{Parser, Subcommand};
-use std::path::{Path, PathBuf};
-use first_merge_core::repo::Repo;
 use crate::format;
+use clap::{Parser, Subcommand};
+use first_merge_core::repo::Repo;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Understand any repo well enough to land your first contribution.
@@ -27,6 +27,16 @@ pub enum Command {
         repo: PathBuf,
 
         /// How many commits to show
+        #[arg(short = 'n', long, default_value_t = 10)]
+        limit: usize,
+    },
+    /// Explain the latest merges, newest first
+    Merges {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// How many merges to show
         #[arg(short = 'n', long, default_value_t = 10)]
         limit: usize,
     },
@@ -61,7 +71,7 @@ pub fn info(path: &Path) -> anyhow::Result<()> {
 pub fn log(path: &Path, limit: usize) -> anyhow::Result<()> {
     let path = std::path::absolute(path)?;
     let commits = Repo::open(&path)?.commits(limit)?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64;
+    let now = now()?;
 
     if commits.is_empty() {
         println!("No commits to show.");
@@ -75,4 +85,27 @@ pub fn log(path: &Path, limit: usize) -> anyhow::Result<()> {
     }
 
     Ok(())
+}
+
+/// Explains the latest `limit` merges of the repo at `path`.
+pub fn merges(path: &Path, limit: usize) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let merges = Repo::open(&path)?.merges(limit)?;
+    let now = now()?;
+
+    if merges.is_empty() {
+        println!("No merge commits to show.");
+    }
+    for merge in merges {
+        let when = format::time_ago(now.saturating_sub(merge.commit.timestamp));
+        let explanation = format::merge(&merge);
+        println!("{}  {when:<14}  {explanation}", merge.commit.short_id);
+    }
+
+    Ok(())
+}
+
+/// The current time, in seconds since 1970-01-01 UTC.
+fn now() -> anyhow::Result<i64> {
+    Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64)
 }
