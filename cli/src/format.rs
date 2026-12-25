@@ -1,6 +1,6 @@
 //! Turns the core's plain data into text for the terminal.
 
-use first_merge_core::model::{HeadState, Language, MergeInfo, ModuleInfo};
+use first_merge_core::model::{HeadState, Hotspot, Language, MergeInfo, ModuleInfo};
 
 /// Describes where HEAD is in plain words.
 pub fn head(state: &HeadState) -> String {
@@ -46,6 +46,15 @@ pub fn module(module: &ModuleInfo) -> String {
         languages.push(language_name(*language).to_string());
     }
     format!("{line} ({})", short_list(&languages, 3))
+}
+
+/// Describes a file on one line: how often it changed, and its path.
+pub fn hotspot(hotspot: &Hotspot) -> String {
+    let unit = match hotspot.change_count {
+        1 => "change ",
+        _ => "changes",
+    };
+    format!("{:>5} {unit}  {}", hotspot.change_count, hotspot.path)
 }
 
 /// The name to show for a language.
@@ -243,5 +252,16 @@ mod tests {
         info.languages = Vec::new();
         info.file_count = 1;
         assert_eq!(module(&info), "    1 file   (top level)");
+    }
+    #[test]
+    fn hotspot_shows_count_and_path() {
+        let mut info = Hotspot {
+            path: String::from("src/main.rs"),
+            change_count: 12,
+        };
+        assert_eq!(hotspot(&info), "   12 changes  src/main.rs");
+
+        info.change_count = 1;
+        assert_eq!(hotspot(&info), "    1 change   src/main.rs");
     }
 }

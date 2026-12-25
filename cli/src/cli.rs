@@ -50,6 +50,20 @@ pub enum Command {
         #[arg(short = 'n', long, default_value_t = 20)]
         limit: usize,
     },
+    /// List the files that change most often
+    Hotspots {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// How many files to show
+        #[arg(short = 'n', long, default_value_t = 10)]
+        limit: usize,
+
+        /// How many of the latest commits to look at
+        #[arg(long, default_value_t = 1000)]
+        commits: usize,
+    },
 }
 
 /// Prints an overview of the repo at `path`.
@@ -132,6 +146,21 @@ pub fn modules(path: &Path, limit: usize) -> anyhow::Result<()> {
     }
     if modules.len() > limit {
         println!("...and {} more", modules.len() - limit);
+    }
+
+    Ok(())
+}
+
+/// Prints the `limit` files that changed most in the latest `commits` commits.
+pub fn hotspots(path: &Path, limit: usize, commits: usize) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let hotspots = Repo::open(&path)?.hotspots(commits)?;
+
+    if hotspots.is_empty() {
+        println!("No changed files found.");
+    }
+    for hotspot in hotspots.iter().take(limit) {
+        println!("{}", format::hotspot(hotspot));
     }
 
     Ok(())

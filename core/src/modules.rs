@@ -45,7 +45,7 @@ impl Repo {
     }
 
     /// Lists the paths of all files in the latest commit. Paths use `/` on every system.
-    fn files(&self) -> Result<Vec<String>> {
+    pub(crate) fn files(&self) -> Result<Vec<String>> {
         let head = self.inner.head().map_err(read_error)?;
         if head.id().is_none() {
             return Ok(Vec::new());

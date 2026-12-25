@@ -49,8 +49,8 @@ Every feature has to help answer it.
 
 First Merge is at a very early stage. Today it's a small command-line tool that shows where a
 repository's HEAD is pointing, its branches and remotes, its latest commits, what each merge
-brought in, and the modules it's made of. The rest of "What it will do" is still planned, and a
-desktop app will come once the core library is ready.
+brought in, the modules it's made of, and the files that change most. The rest of "What it will
+do" is still planned, and a desktop app will come once the core library is ready.
 
 To try it, install [Rust](https://rustup.rs) and run this from the project folder:
 
@@ -59,6 +59,7 @@ cargo run -p first-merge-cli -- info --repo /path/to/some/repo
 cargo run -p first-merge-cli -- log --repo /path/to/some/repo
 cargo run -p first-merge-cli -- merges --repo /path/to/some/repo
 cargo run -p first-merge-cli -- modules --repo /path/to/some/repo
+cargo run -p first-merge-cli -- hotspots --repo /path/to/some/repo
 ```
 
 ## How it's built

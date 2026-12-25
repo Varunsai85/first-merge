@@ -1,5 +1,6 @@
 //! Helpers shared by the test files.
 
+use std::fs;
 use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
@@ -33,4 +34,12 @@ pub fn repo_with_commit() -> TempDir {
     let folder = empty_repo();
     git(folder.path(), &["commit", "--allow-empty", "-m", "First"]);
     folder
+}
+
+/// Writes `text` to a file in the repo, creating its folders if needed.
+#[allow(dead_code)] // Not every test file needs it.
+pub fn write(repo: &Path, file: &str, text: &str) {
+    let path = repo.join(file);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
 }

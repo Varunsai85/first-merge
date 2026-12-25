@@ -2,18 +2,9 @@
 
 mod common;
 
-use common::{empty_repo, git, repo_with_commit};
+use common::{empty_repo, git, repo_with_commit, write};
 use first_merge_core::model::Language;
 use first_merge_core::repo::Repo;
-use std::fs;
-use std::path::Path;
-
-/// Writes an empty file, creating its folders if needed.
-fn write(repo: &Path, file: &str) {
-    let path = repo.join(file);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, "").unwrap();
-}
 
 #[test]
 fn repo_without_modules_gives_an_empty_list() {
@@ -40,12 +31,12 @@ fn repo_without_modules_gives_an_empty_list() {
 fn finds_modules_and_counts_their_files() {
     let folder = empty_repo();
     let path = folder.path();
-    write(path, "README.md");
-    write(path, "core/Cargo.toml");
-    write(path, "core/src/lib.rs");
-    write(path, "core/src/model.rs");
-    write(path, "web/package.json");
-    write(path, "web/app.ts");
+    write(path, "README.md", "");
+    write(path, "core/Cargo.toml", "");
+    write(path, "core/src/lib.rs", "");
+    write(path, "core/src/model.rs", "");
+    write(path, "web/package.json", "");
+    write(path, "web/app.ts", "");
     git(path, &["add", "."]);
     git(path, &["commit", "-m", "First"]);
     let modules = Repo::open(path).unwrap().modules().unwrap();
@@ -67,7 +58,7 @@ fn finds_modules_and_counts_their_files() {
 #[test]
 fn files_that_are_not_committed_are_left_out() {
     let folder = repo_with_commit();
-    write(folder.path(), "node_modules/thing/package.json");
+    write(folder.path(), "node_modules/thing/package.json", "");
 
     assert!(
         Repo::open(folder.path())
@@ -82,9 +73,9 @@ fn files_that_are_not_committed_are_left_out() {
 fn project_without_a_package_file_is_one_module() {
     let folder = empty_repo();
     let path = folder.path();
-    write(path, "install.sh");
-    write(path, "plugins/git.zsh");
-    write(path, "plugins/theme.lua");
+    write(path, "install.sh", "");
+    write(path, "plugins/git.zsh", "");
+    write(path, "plugins/theme.lua", "");
     git(path, &["add", "."]);
     git(path, &["commit", "-m", "First"]);
     let modules = Repo::open(path).unwrap().modules().unwrap();

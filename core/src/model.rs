@@ -114,3 +114,13 @@ pub struct ModuleInfo {
     /// How many files it has, not counting files that belong to a module inside it.
     pub file_count: usize,
 }
+
+/// A file and how often it changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hotspot {
+    /// The file's path inside the repo.
+    pub path: String,
+
+    /// How many commits changed it.
+    pub change_count: usize,
+}
