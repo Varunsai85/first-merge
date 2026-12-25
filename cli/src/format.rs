@@ -1,6 +1,6 @@
 //! Turns the core's plain data into text for the terminal.
 
-use first_merge_core::model::{HeadState, MergeInfo};
+use first_merge_core::model::{HeadState, Language, MergeInfo, ModuleInfo};
 
 /// Describes where HEAD is in plain words.
 pub fn head(state: &HeadState) -> String {
@@ -21,6 +21,37 @@ pub fn merge(merge: &MergeInfo) -> String {
     match &merge.source_branch {
         Some(branch) => format!("merged {branch} ({count})"),
         None => format!("{} ({count})", merge.commit.title),
+    }
+}
+
+/// Describes a module on one line: its size, folder and languages.
+pub fn module(module: &ModuleInfo) -> String {
+    let folder = match module.path.as_str() {
+        "" => "(top level)",
+        path => path,
+    };
+    let unit = match module.file_count {
+        1 => "file ",
+        _ => "files",
+    };
+
+    let mut languages = Vec::new();
+    for language in &module.languages {
+        languages.push(language_name(*language));
+    }
+
+    let count = module.file_count;
+    format!("{count:>5} {unit}  {folder} ({})", languages.join(", "))
+}
+
+/// The name to show for a language.
+fn language_name(language: Language) -> &'static str {
+    match language {
+        Language::Go => "Go",
+        Language::Java => "Java/Kotlin",
+        Language::JavaScript => "JavaScript",
+        Language::Python => "Python",
+        Language::Rust => "Rust",
     }
 }
 
@@ -188,5 +219,18 @@ mod tests {
     #[test]
     fn merge_without_a_branch_shows_the_title() {
         assert_eq!(merge(&release(None, 2)), "Release 2.0 (2 commits)");
+    }
+    #[test]
+    fn module_shows_size_folder_and_languages() {
+        let mut info = ModuleInfo {
+            path: String::from("web"),
+            languages: vec![Language::JavaScript, Language::Rust],
+            file_count: 12,
+        };
+        assert_eq!(module(&info), "   12 files  web (JavaScript, Rust)");
+
+        info.path = String::new();
+        info.file_count = 1;
+        assert_eq!(module(&info), "    1 file   (top level) (JavaScript, Rust)");
     }
 }

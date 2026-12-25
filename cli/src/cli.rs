@@ -40,6 +40,16 @@ pub enum Command {
         #[arg(short = 'n', long, default_value_t = 10)]
         limit: usize,
     },
+    /// List the project's modules, the biggest first
+    Modules {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// How many modules to show
+        #[arg(short = 'n', long, default_value_t = 20)]
+        limit: usize,
+    },
 }
 
 /// Prints an overview of the repo at `path`.
@@ -58,6 +68,7 @@ pub fn info(path: &Path) -> anyhow::Result<()> {
 
     if summary.remotes.is_empty() {
         println!("Remotes:  none");
+        return Ok(());
     }
     for remote in summary.remotes {
         let url = remote.url.unwrap_or(String::from("(no URL)"));
@@ -75,6 +86,7 @@ pub fn log(path: &Path, limit: usize) -> anyhow::Result<()> {
 
     if commits.is_empty() {
         println!("No commits to show.");
+        return Ok(());
     }
     for commit in commits {
         let when = format::time_ago(now.saturating_sub(commit.timestamp));
@@ -95,11 +107,31 @@ pub fn merges(path: &Path, limit: usize) -> anyhow::Result<()> {
 
     if merges.is_empty() {
         println!("No merge commits to show.");
+        return Ok(());
     }
     for merge in merges {
         let when = format::time_ago(now.saturating_sub(merge.commit.timestamp));
         let explanation = format::merge(&merge);
         println!("{}  {when:<14}  {explanation}", merge.commit.short_id);
+    }
+
+    Ok(())
+}
+
+/// Prints the biggest `limit` modules of the repo at `path`.
+pub fn modules(path: &Path, limit: usize) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let modules = Repo::open(&path)?.modules()?;
+
+    if modules.is_empty() {
+        println!("No modules found.");
+        return Ok(());
+    }
+    for module in modules.iter().take(limit) {
+        println!("{}", format::module(module));
+    }
+    if modules.len() > limit {
+        println!("...and {} more", modules.len() - limit);
     }
 
     Ok(())
