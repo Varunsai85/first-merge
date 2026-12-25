@@ -45,21 +45,23 @@ fn finds_modules_and_counts_their_files() {
     write(path, "core/src/lib.rs");
     write(path, "core/src/model.rs");
     write(path, "web/package.json");
-    write(path, "web/pyproject.toml");
+    write(path, "web/app.ts");
     git(path, &["add", "."]);
     git(path, &["commit", "-m", "First"]);
     let modules = Repo::open(path).unwrap().modules().unwrap();
 
-    assert_eq!(modules.len(), 2);
+    assert_eq!(modules.len(), 3);
     assert_eq!(modules[0].path, "core");
     assert_eq!(modules[0].languages, [Language::Rust]);
     assert_eq!(modules[0].file_count, 3);
     assert_eq!(modules[1].path, "web");
-    assert_eq!(
-        modules[1].languages,
-        [Language::JavaScript, Language::Python]
-    );
+    assert_eq!(modules[1].languages, [Language::TypeScript]);
     assert_eq!(modules[1].file_count, 2);
+
+    // README.md is outside both packages.
+    assert_eq!(modules[2].path, "");
+    assert_eq!(modules[2].languages, []);
+    assert_eq!(modules[2].file_count, 1);
 }
 
 #[test]
@@ -74,4 +76,21 @@ fn files_that_are_not_committed_are_left_out() {
             .unwrap()
             .is_empty()
     );
+}
+
+#[test]
+fn project_without_a_package_file_is_one_module() {
+    let folder = empty_repo();
+    let path = folder.path();
+    write(path, "install.sh");
+    write(path, "plugins/git.zsh");
+    write(path, "plugins/theme.lua");
+    git(path, &["add", "."]);
+    git(path, &["commit", "-m", "First"]);
+    let modules = Repo::open(path).unwrap().modules().unwrap();
+
+    assert_eq!(modules.len(), 1);
+    assert_eq!(modules[0].path, "");
+    assert_eq!(modules[0].languages, [Language::Shell, Language::Lua]);
+    assert_eq!(modules[0].file_count, 3);
 }

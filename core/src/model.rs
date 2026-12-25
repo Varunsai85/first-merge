@@ -85,24 +85,30 @@ pub struct MergeInfo {
 }
 
 /// A programming language that a module can be written in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Language {
+    C,
+    Cpp,
     Go,
-    /// Also covers Kotlin and other languages built with Maven or Gradle.
     Java,
-    /// Also covers TypeScript.
     JavaScript,
+    Kotlin,
+    Lua,
     Python,
     Rust,
+    Shell,
+    TypeScript,
 }
 
 /// A folder that is a package of its own, because it contains a file like `Cargo.toml`.
+///
+/// The top-level folder also counts as one, for the files that no package contains.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleInfo {
     /// The folder's path inside the repo, such as `crates/core`. Empty for the top-level folder.
     pub path: String,
 
-    /// The languages its package files belong to. Usually one.
+    /// The languages its files are written in, the most used first. Empty if none are known.
     pub languages: Vec<Language>,
 
     /// How many files it has, not counting files that belong to a module inside it.

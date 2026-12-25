@@ -35,23 +35,33 @@ pub fn module(module: &ModuleInfo) -> String {
         _ => "files",
     };
 
-    let mut languages = Vec::new();
-    for language in &module.languages {
-        languages.push(language_name(*language));
+    let count = module.file_count;
+    let line = format!("{count:>5} {unit}  {folder}");
+    if module.languages.is_empty() {
+        return line;
     }
 
-    let count = module.file_count;
-    format!("{count:>5} {unit}  {folder} ({})", languages.join(", "))
+    let mut languages = Vec::new();
+    for language in &module.languages {
+        languages.push(language_name(*language).to_string());
+    }
+    format!("{line} ({})", short_list(&languages, 3))
 }
 
 /// The name to show for a language.
 fn language_name(language: Language) -> &'static str {
     match language {
+        Language::C => "C",
+        Language::Cpp => "C++",
         Language::Go => "Go",
-        Language::Java => "Java/Kotlin",
+        Language::Java => "Java",
         Language::JavaScript => "JavaScript",
+        Language::Kotlin => "Kotlin",
+        Language::Lua => "Lua",
         Language::Python => "Python",
         Language::Rust => "Rust",
+        Language::Shell => "Shell",
+        Language::TypeScript => "TypeScript",
     }
 }
 
@@ -230,7 +240,8 @@ mod tests {
         assert_eq!(module(&info), "   12 files  web (JavaScript, Rust)");
 
         info.path = String::new();
+        info.languages = Vec::new();
         info.file_count = 1;
-        assert_eq!(module(&info), "    1 file   (top level) (JavaScript, Rust)");
+        assert_eq!(module(&info), "    1 file   (top level)");
     }
 }
