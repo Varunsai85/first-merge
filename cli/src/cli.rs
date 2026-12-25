@@ -1,0 +1,78 @@
+use clap::{Parser, Subcommand};
+use std::path::{Path, PathBuf};
+use first_merge_core::repo::Repo;
+use crate::format;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Understand any repo well enough to land your first contribution.
+#[derive(Parser)]
+#[command(version)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// Show where HEAD is, plus the branches and remotes
+    Info {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+    },
+    /// List the latest commits, newest first
+    Log {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// How many commits to show
+        #[arg(short = 'n', long, default_value_t = 10)]
+        limit: usize,
+    },
+}
+
+/// Prints an overview of the repo at `path`.
+pub fn info(path: &Path) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let summary = Repo::open(&path)?.summary()?;
+
+    let mut branches = Vec::new();
+    for branch in summary.branches {
+        branches.push(branch.name);
+    }
+
+    println!("Repo:     {}", summary.repo_path.display());
+    println!("HEAD:     {}", format::head(&summary.head_state));
+    println!("Branches: {}", format::short_list(&branches, 5));
+
+    if summary.remotes.is_empty() {
+        println!("Remotes:  none");
+    }
+    for remote in summary.remotes {
+        let url = remote.url.unwrap_or(String::from("(no URL)"));
+        println!("Remote:   {} -> {url}", remote.name);
+    }
+
+    Ok(())
+}
+
+/// Prints the latest `limit` commits of the repo at `path`.
+pub fn log(path: &Path, limit: usize) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let commits = Repo::open(&path)?.commits(limit)?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64;
+
+    if commits.is_empty() {
+        println!("No commits to show.");
+    }
+    for commit in commits {
+        let when = format::time_ago(now.saturating_sub(commit.timestamp));
+        println!(
+            "{}  {when:<14}  {} ({})",
+            commit.short_id, commit.title, commit.author
+        );
+    }
+
+    Ok(())
+}

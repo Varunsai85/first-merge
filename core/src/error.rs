@@ -6,7 +6,7 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum Error {
     /// No git repository could be opened at the given path. Holds the reason.
-    #[error("could not open a git repository: {0}")]
+    #[error("could not open the git repository: {0}")]
     Open(String),
 
     /// The repository opened, but reading something inside it failed. Holds the reason.
