@@ -89,6 +89,8 @@ first-merge/
 - `first-merge modules` works: folders with a package file (`modules.rs`).
   Package files mark the modules; file extensions decide their languages.
 - `first-merge hotspots` works: most-changed files (`hotspots.rs`).
+- `first-merge history <file>` works: the commits that changed one file
+  (`file_history.rs`).
 - The CLI's arguments and commands are in `cli/src/cli.rs`, its text formatting in `format.rs`.
 - Core tests build temporary git repos; shared helpers are in `core/tests/common/mod.rs`.
 

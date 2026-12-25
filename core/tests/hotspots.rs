@@ -2,18 +2,9 @@
 
 mod common;
 
-use common::{empty_repo, git, repo_with_commit, write};
+use common::{change, empty_repo, git, repo_with_commit};
 use first_merge_core::repo::Repo;
 use std::path::Path;
-
-/// Writes `text` to each of the files and commits them.
-fn change(repo: &Path, files: &[&str], text: &str) {
-    for file in files {
-        write(repo, file, text);
-    }
-    git(repo, &["add", "."]);
-    git(repo, &["commit", "-m", text]);
-}
 
 /// The hotspots as pairs of path and count.
 fn hotspots(repo: &Path, commit_limit: usize) -> Vec<(String, usize)> {

@@ -1,5 +1,6 @@
 use crate::format;
 use clap::{Parser, Subcommand};
+use first_merge_core::model::CommitInfo;
 use first_merge_core::repo::Repo;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -64,6 +65,19 @@ pub enum Command {
         #[arg(long, default_value_t = 1000)]
         commits: usize,
     },
+    /// List the commits that changed one file, newest first
+    History {
+        /// The file, as a path from the repo's top-level folder
+        file: String,
+
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// How many commits to show
+        #[arg(short = 'n', long, default_value_t = 10)]
+        limit: usize,
+    },
 }
 
 /// Prints an overview of the repo at `path`.
@@ -96,12 +110,30 @@ pub fn info(path: &Path) -> anyhow::Result<()> {
 pub fn log(path: &Path, limit: usize) -> anyhow::Result<()> {
     let path = std::path::absolute(path)?;
     let commits = Repo::open(&path)?.commits(limit)?;
-    let now = now()?;
 
     if commits.is_empty() {
         println!("No commits to show.");
         return Ok(());
     }
+    print_commits(&commits)
+}
+
+/// Prints the latest `limit` commits that changed `file` in the repo at `path`.
+pub fn history(path: &Path, file: &str, limit: usize) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let commits = Repo::open(&path)?.file_history(file, limit)?;
+
+    if commits.is_empty() {
+        println!("No commits changed {file}.");
+        println!("Write the path from the repo's top-level folder, such as src/main.rs.");
+        return Ok(());
+    }
+    print_commits(&commits)
+}
+
+/// Prints one line per commit.
+fn print_commits(commits: &[CommitInfo]) -> anyhow::Result<()> {
+    let now = now()?;
     for commit in commits {
         let when = format::time_ago(now.saturating_sub(commit.timestamp));
         println!(

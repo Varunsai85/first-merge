@@ -4,7 +4,7 @@ mod cli;
 mod format;
 
 use clap::Parser;
-use cli::{Cli, Command, hotspots, info, log, merges, modules};
+use cli::{Cli, Command, history, hotspots, info, log, merges, modules};
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
@@ -19,5 +19,6 @@ fn main() -> anyhow::Result<()> {
             limit,
             commits,
         } => hotspots(&repo, limit, commits),
+        Command::History { file, repo, limit } => history(&repo, &file, limit),
     }
 }
