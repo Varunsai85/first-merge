@@ -10,7 +10,7 @@ fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
-        Command::Start { repo } => start(&repo),
+        Command::Start { repo, limit } => start(&repo, limit),
         Command::Info { repo } => info(&repo),
         Command::Log { repo, limit } => log(&repo, limit),
         Command::Merges { repo, limit } => merges(&repo, limit),

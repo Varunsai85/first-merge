@@ -15,11 +15,15 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Show what to read before your first contribution
+    /// Show what to read first, and which files are good to start with
     Start {
         /// The repo to look at, or any folder inside it
         #[arg(long, default_value = ".")]
         repo: PathBuf,
+
+        /// How many files to show
+        #[arg(short = 'n', long, default_value_t = 5)]
+        limit: usize,
     },
     /// Show where HEAD is, plus the branches and remotes
     Info {
@@ -86,10 +90,14 @@ pub enum Command {
     },
 }
 
-/// Prints what to read before contributing to the repo at `path`.
-pub fn start(path: &Path) -> anyhow::Result<()> {
+/// How many of the latest commits to look at when choosing files to start with.
+const STARTER_COMMITS: usize = 1000;
+
+/// Prints what to read before contributing to the repo at `path`, and `limit` files to start with.
+pub fn start(path: &Path, limit: usize) -> anyhow::Result<()> {
     let path = std::path::absolute(path)?;
-    let guides = Repo::open(&path)?.guides()?;
+    let repo = Repo::open(&path)?;
+    let guides = repo.guides()?;
     let kinds = [
         GuideKind::Contributing,
         GuideKind::Readme,
@@ -107,6 +115,16 @@ pub fn start(path: &Path) -> anyhow::Result<()> {
             }
         }
         println!("  {}", format::guides(kind, &files));
+    }
+
+    println!();
+    println!("Good files to start with:");
+    let starters = repo.starter_files(STARTER_COMMITS)?;
+    if starters.is_empty() {
+        println!("  none found");
+    }
+    for file in starters.iter().take(limit) {
+        println!("  {}", format::starter(file));
     }
 
     Ok(())

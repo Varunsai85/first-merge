@@ -109,7 +109,7 @@ fn is_manifest(name: &str) -> bool {
 ///
 /// Returns `None` for `.h` files, because C and C++ both use them, and for `.kts` files, because
 /// Java projects use them for their build scripts.
-fn language_of(path: &str) -> Option<Language> {
+pub(crate) fn language_of(path: &str) -> Option<Language> {
     let (_, name) = split_path(path);
     let (_, extension) = name.rsplit_once('.')?;
 

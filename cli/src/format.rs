@@ -1,6 +1,8 @@
 //! Turns the core's plain data into text for the terminal.
 
-use first_merge_core::model::{GuideKind, HeadState, Hotspot, Language, MergeInfo, ModuleInfo};
+use first_merge_core::model::{
+    GuideKind, HeadState, Hotspot, Language, MergeInfo, ModuleInfo, StarterFile,
+};
 
 /// Describes where HEAD is in plain words.
 pub fn head(state: &HeadState) -> String {
@@ -67,6 +69,18 @@ pub fn guides(kind: GuideKind, files: &[String]) -> String {
         GuideKind::PullRequestTemplate => "Pull request template",
     };
     format!("{purpose:<22} : {}", short_list(files, 3))
+}
+
+/// Describes a good first file on one line: its size, how often it changed, and its path.
+pub fn starter(file: &StarterFile) -> String {
+    let unit = match file.change_count {
+        1 => "change ",
+        _ => "changes",
+    };
+    format!(
+        "{:>5} lines  {:>5} {unit}  {}",
+        file.line_count, file.change_count, file.path
+    )
 }
 
 /// The name to show for a language.
@@ -273,6 +287,19 @@ mod tests {
 
         let expected = "Code of conduct        : none";
         assert_eq!(guides(GuideKind::CodeOfConduct, &[]), expected);
+    }
+    #[test]
+    fn starter_shows_size_changes_and_path() {
+        let mut file = StarterFile {
+            path: String::from("src/args.go"),
+            line_count: 144,
+            change_count: 13,
+            has_tests: true,
+        };
+        assert_eq!(starter(&file), "  144 lines     13 changes  src/args.go");
+
+        file.change_count = 1;
+        assert_eq!(starter(&file), "  144 lines      1 change   src/args.go");
     }
     #[test]
     fn hotspot_shows_count_and_path() {

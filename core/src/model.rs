@@ -153,3 +153,19 @@ pub struct GuideFile {
     /// The file's path inside the repo.
     pub path: String,
 }
+
+/// A source file, with the facts that help decide whether it's a good first one to work on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StarterFile {
+    /// The file's path inside the repo.
+    pub path: String,
+
+    /// How many lines it has.
+    pub line_count: usize,
+
+    /// How many of the commits that were looked at changed it.
+    pub change_count: usize,
+
+    /// Whether tests for it were found.
+    pub has_tests: bool,
+}
