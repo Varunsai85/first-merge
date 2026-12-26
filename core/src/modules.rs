@@ -90,7 +90,7 @@ fn empty_module(path: &str) -> ModuleInfo {
 }
 
 /// Splits a path into its folder and file name. The folder is empty for a top-level file.
-fn split_path(path: &str) -> (&str, &str) {
+pub(crate) fn split_path(path: &str) -> (&str, &str) {
     path.rsplit_once('/').unwrap_or(("", path))
 }
 

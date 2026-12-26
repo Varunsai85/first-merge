@@ -5,4 +5,5 @@ pub mod hotspots;
 pub mod merges;
 pub mod model;
 pub mod modules;
+pub mod onboarding;
 pub mod repo;

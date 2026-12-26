@@ -1,6 +1,6 @@
 //! Turns the core's plain data into text for the terminal.
 
-use first_merge_core::model::{HeadState, Hotspot, Language, MergeInfo, ModuleInfo};
+use first_merge_core::model::{GuideKind, HeadState, Hotspot, Language, MergeInfo, ModuleInfo};
 
 /// Describes where HEAD is in plain words.
 pub fn head(state: &HeadState) -> String {
@@ -55,6 +55,18 @@ pub fn hotspot(hotspot: &Hotspot) -> String {
         _ => "changes",
     };
     format!("{:>5} {unit}  {}", hotspot.change_count, hotspot.path)
+}
+
+/// Describes on one line what a kind of guide is for, and which files are of that kind.
+pub fn guides(kind: GuideKind, files: &[String]) -> String {
+    let purpose = match kind {
+        GuideKind::Contributing => "How to contribute",
+        GuideKind::Readme => "What the project is",
+        GuideKind::License => "License",
+        GuideKind::CodeOfConduct => "Code of conduct",
+        GuideKind::PullRequestTemplate => "Pull request template",
+    };
+    format!("{purpose:<22} : {}", short_list(files, 3))
 }
 
 /// The name to show for a language.
@@ -252,6 +264,15 @@ mod tests {
         info.languages = Vec::new();
         info.file_count = 1;
         assert_eq!(module(&info), "    1 file   (top level)");
+    }
+    #[test]
+    fn guides_show_purpose_and_files() {
+        let files = list(&["LICENSE-APACHE", "LICENSE-MIT"]);
+        let expected = "License                : LICENSE-APACHE, LICENSE-MIT";
+        assert_eq!(guides(GuideKind::License, &files), expected);
+
+        let expected = "Code of conduct        : none";
+        assert_eq!(guides(GuideKind::CodeOfConduct, &[]), expected);
     }
     #[test]
     fn hotspot_shows_count_and_path() {

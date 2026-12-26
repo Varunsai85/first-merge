@@ -4,12 +4,13 @@ mod cli;
 mod format;
 
 use clap::Parser;
-use cli::{Cli, Command, history, hotspots, info, log, merges, modules};
+use cli::{Cli, Command, history, hotspots, info, log, merges, modules, start};
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
+        Command::Start { repo } => start(&repo),
         Command::Info { repo } => info(&repo),
         Command::Log { repo, limit } => log(&repo, limit),
         Command::Merges { repo, limit } => merges(&repo, limit),

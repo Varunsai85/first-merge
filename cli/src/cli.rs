@@ -1,6 +1,6 @@
 use crate::format;
 use clap::{Parser, Subcommand};
-use first_merge_core::model::CommitInfo;
+use first_merge_core::model::{CommitInfo, GuideKind};
 use first_merge_core::repo::Repo;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -15,6 +15,12 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Show what to read before your first contribution
+    Start {
+        /// The repo to look at, or any folder inside it
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+    },
     /// Show where HEAD is, plus the branches and remotes
     Info {
         /// The repo to look at, or any folder inside it
@@ -80,6 +86,32 @@ pub enum Command {
     },
 }
 
+/// Prints what to read before contributing to the repo at `path`.
+pub fn start(path: &Path) -> anyhow::Result<()> {
+    let path = std::path::absolute(path)?;
+    let guides = Repo::open(&path)?.guides()?;
+    let kinds = [
+        GuideKind::Contributing,
+        GuideKind::Readme,
+        GuideKind::License,
+        GuideKind::CodeOfConduct,
+        GuideKind::PullRequestTemplate,
+    ];
+
+    println!("Read these first:");
+    for kind in kinds {
+        let mut files = Vec::new();
+        for guide in &guides {
+            if guide.kind == kind {
+                files.push(guide.path.clone());
+            }
+        }
+        println!("  {}", format::guides(kind, &files));
+    }
+
+    Ok(())
+}
+
 /// Prints an overview of the repo at `path`.
 pub fn info(path: &Path) -> anyhow::Result<()> {
     let path = std::path::absolute(path)?;
@@ -90,17 +122,17 @@ pub fn info(path: &Path) -> anyhow::Result<()> {
         branches.push(branch.name);
     }
 
-    println!("Repo:     {}", summary.repo_path.display());
-    println!("HEAD:     {}", format::head(&summary.head_state));
-    println!("Branches: {}", format::short_list(&branches, 5));
+    println!("{:<10} : {}", "Repo", summary.repo_path.display());
+    println!("{:<10} : {}", "HEAD", format::head(&summary.head_state));
+    println!("{:<10} : {}", "Branches", format::short_list(&branches, 5));
 
     if summary.remotes.is_empty() {
-        println!("Remotes:  none");
+        println!("{:<10} : none", "Remotes");
         return Ok(());
     }
     for remote in summary.remotes {
         let url = remote.url.unwrap_or(String::from("(no URL)"));
-        println!("Remote:   {} -> {url}", remote.name);
+        println!("{:<10} : {} -> {url}", "Remotes", remote.name);
     }
 
     Ok(())

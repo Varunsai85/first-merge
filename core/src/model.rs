@@ -124,3 +124,32 @@ pub struct Hotspot {
     /// How many commits changed it.
     pub change_count: usize,
 }
+
+/// What a [`GuideFile`] is for. The order is the order to read them in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum GuideKind {
+    /// How to contribute.
+    Contributing,
+
+    /// What the project is.
+    Readme,
+
+    /// What others may do with the code.
+    License,
+
+    /// How to treat other people in the project.
+    CodeOfConduct,
+
+    /// What to write when proposing a change.
+    PullRequestTemplate,
+}
+
+/// A file to read before contributing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuideFile {
+    /// What the file is for.
+    pub kind: GuideKind,
+
+    /// The file's path inside the repo.
+    pub path: String,
+}
