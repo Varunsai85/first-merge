@@ -95,19 +95,22 @@ fn is_lock_file(path: &str) -> bool {
 /// `commits` holds the list of changed files for each commit. Files that aren't in `readable` are
 /// left out. Files with the same count are sorted by path.
 fn rank(commits: &[Vec<String>], readable: &HashSet<String>) -> Vec<Hotspot> {
-    let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut counts: HashMap<&str, usize> = HashMap::new();
 
     for items in commits {
         for entry in items {
             if readable.contains(entry) {
-                *counts.entry(entry.clone()).or_insert(0) += 1;
+                *counts.entry(entry).or_insert(0) += 1;
             }
         }
     }
 
     let mut hotspot = Vec::new();
     for (path, change_count) in counts {
-        hotspot.push(Hotspot { path, change_count });
+        hotspot.push(Hotspot {
+            path: path.to_string(),
+            change_count,
+        });
     }
 
     hotspot.sort_by(|a, b| {
