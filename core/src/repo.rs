@@ -7,6 +7,11 @@ use gix::remote::Direction;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
+/// How much memory gix may use to remember objects it has already read.
+///
+/// Walking history needs most snapshots twice: once as a commit's own, once as its child's parent.
+const OBJECT_CACHE_BYTES: usize = 1024 * 1024;
+
 /// An open git repository.
 #[derive(Debug)]
 pub struct Repo {
@@ -22,7 +27,8 @@ impl Repo {
     ///
     /// Returns [`Error::Open`] if no repository is found or it can't be opened.
     pub fn open(path: &Path) -> Result<Repo> {
-        let inner = gix::discover(path).map_err(|e| Error::Open(e.to_string()))?;
+        let mut inner = gix::discover(path).map_err(|e| Error::Open(e.to_string()))?;
+        inner.object_cache_size_if_unset(OBJECT_CACHE_BYTES);
         Ok(Repo { inner })
     }
 
