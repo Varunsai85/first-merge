@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{change, empty_repo, repo_with_commit};
+use common::{change, empty_repo, repo_with_commit, write};
 use first_merge_core::model::{GuideFile, GuideKind, StarterFile};
 use first_merge_core::repo::Repo;
 
@@ -70,4 +70,26 @@ fn starter_files_are_source_files_with_tests() {
     ];
     let starters = Repo::open(path).unwrap().starter_files(10).unwrap();
     assert_eq!(starters, expected);
+}
+
+#[test]
+fn python_file_that_a_test_imports_is_a_starter() {
+    let folder = empty_repo();
+    let path = folder.path();
+    let test = "from shop._cart import add\nfrom types import TracebackType\n";
+    write(path, "tests/test_orders.py", test);
+    write(path, "tests/test_menu.py", "");
+    let files = [
+        "src/shop/__init__.py",
+        "src/shop/_cart.py",
+        "src/shop/types.py",
+        "examples/menu.py",
+    ];
+    change(path, &files, &"x = 1\n".repeat(30));
+
+    let mut found = Vec::new();
+    for file in Repo::open(path).unwrap().starter_files(10).unwrap() {
+        found.push(file.path);
+    }
+    assert_eq!(found, ["src/shop/_cart.py"]);
 }

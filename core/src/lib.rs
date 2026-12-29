@@ -6,4 +6,5 @@ pub mod merges;
 pub mod model;
 pub mod modules;
 pub mod onboarding;
+mod python;
 pub mod repo;

@@ -3,6 +3,7 @@
 use crate::error::Result;
 use crate::model::{GuideFile, GuideKind, StarterFile};
 use crate::modules::{language_of, split_path};
+use crate::python::{add_imports, module_name};
 use crate::repo::{Repo, read_error};
 use std::collections::HashSet;
 
@@ -36,17 +37,26 @@ impl Repo {
     ///
     /// Only looks at files that changed in the latest `commit_limit` commits, so code that nobody
     /// works on any more is left out. Tests in a separate file are found by name, so
-    /// `parser_test.go` counts for every `parser.go`.
+    /// `parser_test.go` counts for every `parser.go` that isn't an example. In Python, a file also
+    /// counts as tested if a test imports it.
     ///
     /// # Errors
     ///
     /// Returns [`Error::Read`](crate::error::Error::Read) if the history or a file can't be read.
     pub fn starter_files(&self, commit_limit: usize) -> Result<Vec<StarterFile>> {
+        let mut all_files = HashSet::new();
         let mut tested = HashSet::new();
+        let mut imported = HashSet::new();
         for path in self.files()? {
-            if is_test_file(&path) && !is_common_name(tested_name(&path)) {
-                tested.insert(tested_name(&path).to_string());
+            if is_test_file(&path) {
+                if !is_common_name(tested_name(&path)) {
+                    tested.insert(tested_name(&path).to_string());
+                }
+                if path.ends_with(".py") {
+                    add_imports(&self.file_text(&path)?, &mut imported);
+                }
             }
+            all_files.insert(path);
         }
 
         let mut files = Vec::new();
@@ -57,10 +67,13 @@ impl Repo {
             }
 
             let text = self.file_text(&path)?;
+            let named_in_tests = tested.contains(file_stem(&path)) && !is_example(&path);
+            let imported_in_tests =
+                module_name(&path, &all_files).is_some_and(|name| imported.contains(&name));
             files.push(StarterFile {
                 line_count: text.lines().count(),
                 change_count: hotspot.change_count,
-                has_tests: has_inline_tests(&path, &text) || tested.contains(file_stem(&path)),
+                has_tests: has_inline_tests(&path, &text) || named_in_tests || imported_in_tests,
                 path,
             });
         }
@@ -114,6 +127,15 @@ fn is_test_file(path: &str) -> bool {
 
     let stem = file_stem(path);
     in_test_folder || ["test", "tests"].contains(&stem) || tested_name(path) != stem
+}
+
+/// Tells whether a file is an example. Examples often share a name with the code they show, so a
+/// test with that name is usually for the code.
+fn is_example(path: &str) -> bool {
+    let (folder, _) = split_path(path);
+    folder
+        .split('/')
+        .any(|part| ["example", "examples"].contains(&part))
 }
 
 /// The name of the file that a test file tests: `parser` for `parser_test.go`.
@@ -292,6 +314,12 @@ mod tests {
         for path in ["src/latest.rs", "src/contest/main.go", "attest.py"] {
             assert!(!is_test_file(path), "{path}");
         }
+    }
+
+    #[test]
+    fn recognises_examples() {
+        assert!(is_example("examples/termui/termui.py"));
+        assert!(!is_example("src/examples.py"));
     }
 
     #[test]
