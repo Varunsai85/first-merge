@@ -1,0 +1,18 @@
+[package]
+name = "first-merge-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Lets a script click through the real window and take screenshots. Debug builds only.
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+first-merge-core = { version = "0.1.0", path = "../core" }
+# Pinned exactly, because it changes often. Upgrade on purpose.
+gpui-kit = "=1.1.0"
+
+[dev-dependencies]
+gpui-kit = { version = "=1.1.0", features = ["test-support"] }
+tempfile = "3.27.0"

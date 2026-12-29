@@ -23,20 +23,22 @@ well enough to make my first contribution?"**
 | Language | Rust |
 | Architecture | Cargo workspace: a UI-free `core` library plus front ends that use it |
 | Git library | `gix` (gitoxide): pure Rust, so cross-platform builds are simpler, and fast on big repos |
-| UI framework | **Not decided yet.** Build the core first. |
+| UI framework | **GPUI** with **GPUI Kit** (`gpui-kit` 1.1.0, exact version pinned). Upgrade on purpose, in small steps. |
 | License | Apache-2.0 |
 | Scope | Read-only at first: no checkout, commit or push |
 
-### UI options (still open)
+### Why GPUI (decided 2026-12-26)
 
-- **GPUI** (`gpui` + `gpui_platform` 0.3 on crates.io; `gpui-component` for widgets): very
-  fast and the framework Zed is built on, but young, thinly documented and its API changes
-  often. On macOS, the `metal` shader compiler comes with full Xcode, not with the Command Line
-  Tools. Without Xcode, enable `gpui_platform`'s `runtime_shaders` feature.
-- **Tauri**: Rust backend with a web UI. The easiest way to get commit graphs and module maps,
-  thanks to D3, Cytoscape and similar libraries.
-- **egui / Iced**: pure Rust and better documented, so less time is lost fighting the
-  framework.
+- The app stays all Rust, is fast, and `gpui-kit` brings 75+ modern components: virtual lists,
+  tables, trees, charts, Markdown, dialogs, tooltips, light and dark themes.
+- It's young and changes often, so pin the exact version (`gpui-kit = "=1.1.0"`). That doesn't pin its
+  companion crates (`gpui-base`, `gpui-component`, `gpui-component-macros`, `gpui-kit-assets`): only
+  `Cargo.lock` keeps those at 1.1.0. After a plain `cargo update`, set them back with
+  `cargo update <crate> --precise 1.1.0`.
+- It builds on macOS with only the Command Line Tools; full Xcode isn't needed. Linux and Windows
+  haven't been tried yet.
+- Claude writes all of `app/`. The owner doesn't want to learn UI code, and keeps writing the parts
+  of `core/` that need thinking.
 
 Because the core is separate from the UI, this choice isn't permanent.
 
@@ -46,7 +48,7 @@ The project has two parts, the brain and the face:
 
 - **`core/`** reads and analyzes git and returns plain Rust structs.
   **It must never import UI code** (`gpui`, `egui`, `tauri`...).
-- **`cli/`** (and later **`app/`**) call the core and display the results.
+- **`cli/`** and **`app/`** call the core and display the results.
 
 Design rules for the core:
 
@@ -77,10 +79,16 @@ first-merge/
 │   └── tests/                 ← tests that build small temporary git repos
 ├── cli/                       ← package `first-merge-cli`, command `first-merge`
 │   └── src/main.rs            ← subcommands: info, log, modules, hotspots…
-└── app/                       ← (later) the desktop app
+└── app/                       ← package `first-merge-app`, the desktop app
+    └── src/
+        ├── main.rs            ← starts the app: menus, shortcuts, window
+        ├── workspace.rs       ← the window: opening a repo, and which screen to show
+        ├── start_page.rs      ← the "Where do I start?" page
+        ├── load.rs            ← reads a repo through the core (runs in the background)
+        └── text.rs            ← turns core data into words
 ```
 
-## Current state (as of 2026-12-24; check the actual files before relying on it)
+## Current state (as of 2026-12-29; check the actual files before relying on it)
 
 - Dependencies are added, and the command is named `first-merge`.
 - `first-merge info` works: HEAD, branches and remotes (`repo.rs`).
@@ -91,6 +99,13 @@ first-merge/
 - `first-merge hotspots` works: most-changed files (`hotspots.rs`).
 - `first-merge history <file>` works: the commits that changed one file
   (`file_history.rs`).
+- `first-merge start` works: what to read before contributing, and good files to start with
+  (`onboarding.rs`).
+- Going online (GitHub issues) is postponed. The owner sees issues as the main way to choose what to
+  work on, so it comes back later.
+- The app opens a repo (button, cmd/ctrl-O, or a path as argument) and shows the "Where do I start?"
+  page. Its rows can't be clicked yet.
+- Next: read a guide such as CONTRIBUTING.md inside the app.
 - The CLI's arguments and commands are in `cli/src/cli.rs`, its text formatting in `format.rs`.
 - Core tests build temporary git repos; shared helpers are in `core/tests/common/mod.rs`.
 
@@ -118,9 +133,9 @@ Useful gix calls for step 1: `gix::discover(path)`, `repo.head()`
 `repo.workdir()`, `repo.git_dir()`.
 **Check these against the gix version you actually install:** its API changes between releases.
 
-### 3. Later: the app
+### 3. The app
 
-Once the core covers steps 1 to 3, pick the UI and add `app/`. Planned app features, roughly in
+Planned app features, roughly in
 priority order:
 
 1. **Repo map**: modules with size, how often they change, and who maintains them.
@@ -170,4 +185,13 @@ cargo build
 cargo test
 cargo clippy
 cargo run -p first-merge-cli -- info --repo /path/to/some/repo
+cargo run -p first-merge-app -- /path/to/some/repo
+```
+
+To check the app's looks without clicking by hand, build it with the `driver` feature. It reads
+commands from stdin, such as `click`, `scroll` and `screenshot`:
+
+```sh
+printf 'wait 1000\nscreenshot /tmp/app.png\nquit\n' \
+  | GPUI_KIT_DRIVER=stdin cargo run -p first-merge-app --features driver -- /path/to/some/repo
 ```
