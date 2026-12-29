@@ -1,5 +1,6 @@
 //! Turns the core's plain data into words for the window.
 
+use first_merge_core::files::resolve_link;
 use first_merge_core::model::{GuideKind, HeadState};
 use std::path::Path;
 
@@ -39,6 +40,51 @@ pub fn split_folder(path: &str) -> (&str, &str) {
     match path.rfind('/') {
         Some(slash) => path.split_at(slash + 1),
         None => ("", path),
+    }
+}
+
+/// The part of a file's name after the last dot, or an empty text if there's no dot.
+pub fn extension(path: &str) -> &str {
+    let (_, name) = split_folder(path);
+    name.rsplit_once('.').map_or("", |(_, extension)| extension)
+}
+
+/// Tells whether a file is written in Markdown.
+pub fn is_markdown(path: &str) -> bool {
+    ["md", "markdown"].contains(&extension(path).to_lowercase().as_str())
+}
+
+/// Where a link in a document leads.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Link {
+    /// A web page or email address, to open outside the app.
+    Web(String),
+
+    /// A file in the repo. Holds its path.
+    File(String),
+
+    /// A place on the same page, or something that isn't safe to open.
+    Nowhere,
+}
+
+/// Works out where `link` leads when it's in the document at `path`.
+pub fn link(path: &str, link: &str) -> Link {
+    for start in ["https://", "http://", "mailto:"] {
+        if link.starts_with(start) {
+            return Link::Web(link.to_string());
+        }
+    }
+
+    // `setup.md#tests` is a place in `setup.md`. The app can only open the file itself.
+    let end = link.find(['#', '?']).unwrap_or(link.len());
+    let file = link[..end].replace("%20", " ");
+    // Anything else with a colon is an address like `file:` or `javascript:`.
+    if file.is_empty() || file.contains(':') || file.starts_with("//") {
+        return Link::Nowhere;
+    }
+    match resolve_link(path, &file) {
+        Some(file) => Link::File(file),
+        None => Link::Nowhere,
     }
 }
 
@@ -92,6 +138,38 @@ mod tests {
         assert_eq!(count(0, "line"), "0 lines");
         assert_eq!(count(1, "line"), "1 line");
         assert_eq!(count(2, "line"), "2 lines");
+    }
+
+    #[test]
+    fn reads_the_extension() {
+        assert_eq!(extension("src/main.rs"), "rs");
+        assert_eq!(extension("docs.old/LICENSE"), "");
+        assert!(is_markdown("docs/README.MD"));
+        assert!(!is_markdown("docs/README.rst"));
+    }
+
+    #[test]
+    fn web_links_open_outside_the_app() {
+        for url in ["https://example.com/a#b", "mailto:hi@example.com"] {
+            assert_eq!(link("README.md", url), Link::Web(url.to_string()));
+        }
+    }
+
+    #[test]
+    fn relative_links_lead_to_files() {
+        let file = |path: &str| Link::File(path.to_string());
+        assert_eq!(link("docs/a.md", "b.md"), file("docs/b.md"));
+        assert_eq!(link("docs/a.md", "../LICENSE"), file("LICENSE"));
+        assert_eq!(link("docs/a.md", "b.md#tests"), file("docs/b.md"));
+        assert_eq!(link("a.md", "my%20notes.md"), file("my notes.md"));
+    }
+
+    #[test]
+    fn other_links_lead_nowhere() {
+        let links = ["#tests", "", "file:///etc/hosts", "javascript:x", "../a.md"];
+        for other in links.into_iter().chain(["//example.com/a"]) {
+            assert_eq!(link("README.md", other), Link::Nowhere, "{other}");
+        }
     }
 
     #[test]

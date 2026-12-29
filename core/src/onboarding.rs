@@ -4,7 +4,7 @@ use crate::error::Result;
 use crate::model::{GuideFile, GuideKind, StarterFile};
 use crate::modules::{language_of, split_path};
 use crate::python::{add_imports, module_name};
-use crate::repo::{Repo, read_error};
+use crate::repo::Repo;
 use std::collections::HashSet;
 
 /// Files shorter than this have too little in them to learn from.
@@ -53,7 +53,8 @@ impl Repo {
                     tested.insert(tested_name(&path).to_string());
                 }
                 if path.ends_with(".py") {
-                    add_imports(&self.file_text(&path)?, &mut imported);
+                    let text = self.read_file(&path)?.unwrap_or_default();
+                    add_imports(&text, &mut imported);
                 }
             }
             all_files.insert(path);
@@ -66,7 +67,7 @@ impl Repo {
                 continue;
             }
 
-            let text = self.file_text(&path)?;
+            let text = self.read_file(&path)?.unwrap_or_default();
             let named_in_tests = tested.contains(file_stem(&path)) && !is_example(&path);
             let imported_in_tests =
                 module_name(&path, &all_files).is_some_and(|name| imported.contains(&name));
@@ -79,17 +80,6 @@ impl Repo {
         }
 
         Ok(choose_starters(files))
-    }
-
-    /// Reads a file as it is in the latest commit. Gives an empty text if it isn't there.
-    fn file_text(&self, path: &str) -> Result<String> {
-        let tree = self.inner.head_tree().map_err(read_error)?;
-        let Some(entry) = tree.lookup_entry_by_path(path).map_err(read_error)? else {
-            return Ok(String::new());
-        };
-
-        let object = entry.object().map_err(read_error)?;
-        Ok(String::from_utf8_lossy(&object.data).into_owned())
     }
 }
 

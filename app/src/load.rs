@@ -23,6 +23,11 @@ pub struct RepoData {
     pub starters: Vec<StarterFile>,
 }
 
+/// Reads one text file of the repo at `repo`. Gives `None` if it isn't there or isn't text.
+pub fn load_file(repo: &Path, file: &str) -> Result<Option<String>> {
+    Repo::open(repo)?.read_file(file)
+}
+
 /// Reads the repo at `path`, which can also be a folder inside it.
 pub fn load(path: &Path) -> Result<RepoData> {
     let repo = Repo::open(path)?;

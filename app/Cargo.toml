@@ -11,7 +11,8 @@ driver = ["gpui-kit/driver"]
 [dependencies]
 first-merge-core = { version = "0.1.0", path = "../core" }
 # Pinned exactly, because it changes often. Upgrade on purpose.
-gpui-kit = "=1.1.0"
+# `syntect` colours the code of about 200 languages.
+gpui-kit = { version = "=1.1.0", features = ["syntect"] }
 
 [dev-dependencies]
 gpui-kit = { version = "=1.1.0", features = ["test-support"] }

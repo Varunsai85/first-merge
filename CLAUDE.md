@@ -75,7 +75,9 @@ first-merge/
 │   │   ├── modules.rs         ← modules from Cargo.toml / package.json / go.mod / folders
 │   │   ├── hotspots.rs        ← most-changed files, files that change together
 │   │   ├── file_history.rs    ← history of one file (who, when, why)
-│   │   └── onboarding.rs      ← CONTRIBUTING.md, README, tests, good starting files
+│   │   ├── files.rs           ← read one file from the latest commit, resolve relative links
+│   │   ├── onboarding.rs      ← CONTRIBUTING.md, README, tests, good starting files
+│   │   └── python.rs          ← which Python files the tests import
 │   └── tests/                 ← tests that build small temporary git repos
 ├── cli/                       ← package `first-merge-cli`, command `first-merge`
 │   └── src/main.rs            ← subcommands: info, log, modules, hotspots…
@@ -84,6 +86,7 @@ first-merge/
         ├── main.rs            ← starts the app: menus, shortcuts, window
         ├── workspace.rs       ← the window: opening a repo, and which screen to show
         ├── start_page.rs      ← the "Where do I start?" page
+        ├── document.rs        ← the page that shows one file: Markdown or code
         ├── load.rs            ← reads a repo through the core (runs in the background)
         └── text.rs            ← turns core data into words
 ```
@@ -104,8 +107,10 @@ first-merge/
 - Going online (GitHub issues) is postponed. The owner sees issues as the main way to choose what to
   work on, so it comes back later.
 - The app opens a repo (button, cmd/ctrl-O, or a path as argument) and shows the "Where do I start?"
-  page. Its rows can't be clicked yet.
-- Next: read a guide such as CONTRIBUTING.md inside the app.
+  page. Clicking a row opens the file: Markdown is formatted, code is coloured.
+- Links to other files open in the app, web links in the browser. Images from the web aren't loaded,
+  because the app has no network client.
+- Next: show the history of the open file beside it (`file_history.rs` in the core has it already).
 - The CLI's arguments and commands are in `cli/src/cli.rs`, its text formatting in `format.rs`.
 - Core tests build temporary git repos; shared helpers are in `core/tests/common/mod.rs`.
 

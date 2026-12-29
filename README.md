@@ -47,15 +47,20 @@ Every feature has to help answer it.
 
 ## Status
 
-First Merge is at a very early stage. Today it's a small command-line tool that shows where a
-repository's HEAD is pointing, its branches and remotes, its latest commits, what each merge
-brought in, the modules it's made of, the files that change most, and the history of any one
-file. The rest of "What it will do" is still planned, and a desktop app will come once the core
-library is ready.
+First Merge is at a very early stage. The rest of "What it will do" is still planned.
 
-To try it, install [Rust](https://rustup.rs) and run this from the project folder:
+- **The desktop app** shows what to read before contributing and which files are good to start
+  with, and opens them. So far it has only been tried on macOS.
+- **The command-line tool** shows the same, plus where a repository's HEAD is pointing, its branches
+  and remotes, its latest commits, what each merge brought in, the modules it's made of, the files
+  that change most, and the history of any one file.
+
+To try them, install [Rust](https://rustup.rs) and run this from the project folder:
 
 ```sh
+cargo run -p first-merge-app -- /path/to/some/repo
+
+cargo run -p first-merge-cli -- start --repo /path/to/some/repo
 cargo run -p first-merge-cli -- info --repo /path/to/some/repo
 cargo run -p first-merge-cli -- log --repo /path/to/some/repo
 cargo run -p first-merge-cli -- merges --repo /path/to/some/repo
@@ -66,12 +71,11 @@ cargo run -p first-merge-cli -- history src/main.rs --repo /path/to/some/repo
 
 ## How it's built
 
-First Merge is written in Rust and split into two parts:
+First Merge is written in Rust and split into three parts:
 
 - **`core/`** reads and analyzes git repositories. It contains no UI code.
 - **`cli/`** is the terminal command that displays the results.
-
-The desktop app will use the same core.
+- **`app/`** is the desktop app, made with [GPUI Kit](https://gpui-kit.com).
 
 ## License
 

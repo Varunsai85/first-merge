@@ -1,7 +1,8 @@
 //! The main window: its title bar, and the screen for the state it's in.
 
-use crate::load::{RepoData, load};
-use crate::{OpenRepo, start_page, text};
+use crate::document::Document;
+use crate::load::{RepoData, load, load_file};
+use crate::{GoBack, OpenRepo, start_page, text};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
@@ -12,8 +13,8 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, Context, Div, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement as _, PathPromptOptions, Render, SharedString, Styled as _, Subscription, Task,
-    Window, div, px,
+    ParentElement as _, PathPromptOptions, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window, div, px,
 };
 use std::path::{Path, PathBuf};
 
@@ -36,6 +37,15 @@ enum Screen {
 pub struct Workspace {
     screen: Screen,
     focus: FocusHandle,
+
+    /// The files that were opened from the start page, one from the other. The last is on screen.
+    pub documents: Vec<Document>,
+
+    /// Remembers how far down the start page the reader was.
+    start_scroll: ScrollHandle,
+
+    /// The file that is being read. Replacing it cancels the old one.
+    reading: Option<Task<()>>,
 
     /// Whether the folder picker is open.
     choosing: bool,
@@ -63,6 +73,9 @@ impl Workspace {
         let mut workspace = Workspace {
             screen: Screen::Welcome,
             focus,
+            documents: Vec::new(),
+            start_scroll: ScrollHandle::new(),
+            reading: None,
             choosing: false,
             task: None,
             _appearance: appearance,
@@ -109,6 +122,9 @@ impl Workspace {
         // Searching the parent folders for a repo needs the full path.
         let path = std::path::absolute(&path).unwrap_or(path);
         self.screen = Screen::Loading(text::repo_name(&path));
+        self.documents.clear();
+        self.reading = None;
+        self.start_scroll = ScrollHandle::new();
         cx.notify();
 
         let reading = cx.background_executor().spawn({
@@ -131,6 +147,60 @@ impl Workspace {
                 cx.notify();
             });
         }));
+    }
+
+    /// Opens a file of the repo on top of the page on screen.
+    pub fn open_document(&mut self, path: String, window: &mut Window, cx: &mut Context<Self>) {
+        let Screen::Ready(repo) = &self.screen else {
+            return;
+        };
+        let repo = repo.summary.repo_path.clone();
+        self.documents.push(Document::loading(path.clone()));
+        self.page_changed(window, cx);
+
+        let text = cx
+            .background_executor()
+            .spawn(async move { load_file(&repo, &path) });
+        self.reading = Some(cx.spawn_in(window, async move |this, cx| {
+            let text = text.await;
+            // This fails only if the window is already closed.
+            let _ = this.update_in(cx, |this, window, cx| {
+                // Going back or opening another file cancels this task, so the last one is ours.
+                if let Some(document) = this.documents.last_mut() {
+                    document.show(text, window, cx);
+                    cx.notify();
+                }
+            });
+        }));
+    }
+
+    /// Returns to the page that the file on screen was opened from.
+    pub fn go_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.reading = None;
+        if self.documents.pop().is_some() {
+            self.page_changed(window, cx);
+        }
+    }
+
+    /// Redraws the window for another page. Whatever had focus may be gone, and shortcuts need it.
+    fn page_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
+    /// The page of the open repo that is on screen: a file, or the start page.
+    fn page(&self, repo: &RepoData, cx: &mut Context<Self>) -> AnyElement {
+        if let Some(document) = self.documents.last() {
+            return document.render(self.documents.len(), cx);
+        }
+        div()
+            .id("start-page")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.start_scroll)
+            .vertical_scrollbar(&self.start_scroll)
+            .child(start_page::render(repo, cx))
+            .into_any_element()
     }
 
     /// The title bar: the open repo and its branch, and a button to open another one.
@@ -228,11 +298,7 @@ impl Render for Workspace {
                 .child(Spinner::new())
                 .child(format!("Reading the history of {name}…"))
                 .into_any_element(),
-            Screen::Ready(repo) => div()
-                .size_full()
-                .overflow_y_scrollbar()
-                .child(start_page::render(repo, cx))
-                .into_any_element(),
+            Screen::Ready(repo) => self.page(repo, cx),
             Screen::Failed { path, reason } => self.failed(path, reason, cx).into_any_element(),
         };
 
@@ -240,6 +306,7 @@ impl Render for Workspace {
             .size_full()
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &OpenRepo, window, cx| this.choose_repo(window, cx)))
+            .on_action(cx.listener(|this, _: &GoBack, window, cx| this.go_back(window, cx)))
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(self.title_bar(cx))
@@ -277,8 +344,10 @@ fn message(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::document::Content;
     use gpui_kit::test::TestWindowExt as _;
     use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext, WindowOptions};
+    use std::fs;
     use std::process::Command;
     use tempfile::TempDir;
 
@@ -298,7 +367,7 @@ mod tests {
     /// Presses the shortcut for opening a repo.
     fn press_open(window: AnyWindowHandle, cx: &mut TestAppContext) {
         window
-            .update(cx, |_, window, cx| window.press(crate::SHORTCUTS.0, cx))
+            .update(cx, |_, window, cx| window.press(crate::SHORTCUTS[0], cx))
             .unwrap();
         cx.run_until_parked();
     }
@@ -310,16 +379,81 @@ mod tests {
         cx.run_until_parked();
     }
 
+    /// Runs a git command in `folder` and panics if it fails.
+    fn git(folder: &Path, args: &[&str]) {
+        let status = Command::new("git")
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .current_dir(folder)
+            .status()
+            .expect("git should be installed");
+        assert!(status.success(), "git {args:?} failed");
+    }
+
     /// Creates a repo with no commits.
     fn empty_repo() -> TempDir {
         let folder = tempfile::tempdir().unwrap();
-        let status = Command::new("git")
-            .args(["init", "--quiet", "-b", "main"])
-            .current_dir(folder.path())
-            .status()
-            .expect("git should be installed");
-        assert!(status.success());
+        git(folder.path(), &["init", "--quiet", "-b", "main"]);
         folder
+    }
+
+    /// Opens the window with a repo that has a README, two licenses and a tested source file.
+    async fn open_project(
+        cx: &mut TestAppContext,
+    ) -> (AnyWindowHandle, Entity<Workspace>, TempDir) {
+        let folder = empty_repo();
+        let code = "#[test]\n".repeat(30);
+        let files = [
+            ("README.md", "# Hello"),
+            ("LICENSE-APACHE", "Apache"),
+            ("LICENSE-MIT", "MIT"),
+            ("lib.rs", &code),
+        ];
+        for (name, text) in files {
+            fs::write(folder.path().join(name), text).unwrap();
+        }
+        git(folder.path(), &["add", "."]);
+        git(folder.path(), &["commit", "--quiet", "-m", "First"]);
+
+        let (window, workspace) = open_window(cx).await;
+        press_open(window, cx);
+        answer(Some(folder.path()), cx);
+        (window, workspace, folder)
+    }
+
+    /// Clicks an element, then waits until the window has reacted.
+    fn click(window: AnyWindowHandle, id: &'static str, cx: &mut TestAppContext) {
+        window
+            .update(cx, |_, window, cx| window.click(id, cx))
+            .unwrap();
+        cx.run_until_parked();
+    }
+
+    /// Follows a link in the document on screen, then waits until the window has reacted.
+    fn follow(
+        window: AnyWindowHandle,
+        workspace: &Entity<Workspace>,
+        link: &str,
+        cx: &mut TestAppContext,
+    ) {
+        window
+            .update(cx, |_, window, cx| {
+                workspace.update(cx, |workspace, cx| workspace.follow_link(link, window, cx));
+            })
+            .unwrap();
+        cx.run_until_parked();
+    }
+
+    /// The paths of the open files. The last is on screen.
+    fn open_paths(workspace: &Entity<Workspace>, cx: &TestAppContext) -> Vec<String> {
+        workspace.read_with(cx, |workspace, _| {
+            let mut paths = Vec::new();
+            for document in &workspace.documents {
+                paths.push(document.path.clone());
+            }
+            paths
+        })
     }
 
     #[gpui_kit::test]
@@ -389,5 +523,86 @@ mod tests {
         press_open(window, cx);
         answer(None, cx);
         assert!(!cx.did_prompt_for_paths());
+    }
+
+    #[gpui_kit::test]
+    async fn guide_opens_as_formatted_text(cx: &mut TestAppContext) {
+        let (window, workspace, _folder) = open_project(cx).await;
+        // The README is the second kind of guide.
+        click(window, "guide-1", cx);
+
+        assert_eq!(open_paths(&workspace, cx), ["README.md"]);
+        workspace.read_with(cx, |workspace, _| match &workspace.documents[0].content {
+            Content::Markdown(text) => assert_eq!(text.as_ref(), "# Hello"),
+            _ => panic!("the README should be formatted"),
+        });
+    }
+
+    #[gpui_kit::test]
+    async fn starter_file_opens_as_code(cx: &mut TestAppContext) {
+        let (window, workspace, _folder) = open_project(cx).await;
+        click(window, "starter-0", cx);
+
+        assert_eq!(open_paths(&workspace, cx), ["lib.rs"]);
+        workspace.read_with(cx, |workspace, _| {
+            assert!(matches!(workspace.documents[0].content, Content::Plain(_)));
+        });
+    }
+
+    #[gpui_kit::test]
+    async fn each_of_several_guides_can_be_opened(cx: &mut TestAppContext) {
+        let (window, workspace, _folder) = open_project(cx).await;
+        // The second file of the third kind. The row around it must not react as well.
+        click(window, "guide-2-1", cx);
+        assert_eq!(open_paths(&workspace, cx), ["LICENSE-MIT"]);
+    }
+
+    #[gpui_kit::test]
+    async fn back_returns_to_the_previous_page(cx: &mut TestAppContext) {
+        let (window, workspace, _folder) = open_project(cx).await;
+        click(window, "guide-1", cx);
+        follow(window, &workspace, "LICENSE-MIT", cx);
+        assert_eq!(open_paths(&workspace, cx), ["README.md", "LICENSE-MIT"]);
+
+        click(window, "back", cx);
+        assert_eq!(open_paths(&workspace, cx), ["README.md"]);
+
+        // The shortcut works too, and does nothing on the start page.
+        for _ in 0..2 {
+            window
+                .update(cx, |_, window, cx| window.press(crate::SHORTCUTS[1], cx))
+                .unwrap();
+            assert!(open_paths(&workspace, cx).is_empty());
+        }
+    }
+
+    #[gpui_kit::test]
+    async fn links_open_files_or_the_browser(cx: &mut TestAppContext) {
+        let (window, workspace, _folder) = open_project(cx).await;
+        click(window, "guide-1", cx);
+
+        follow(window, &workspace, "https://example.com", cx);
+        assert_eq!(cx.opened_url().as_deref(), Some("https://example.com"));
+        follow(window, &workspace, "file:///etc/hosts", cx);
+        assert_eq!(open_paths(&workspace, cx), ["README.md"]);
+
+        follow(window, &workspace, "missing.md", cx);
+        workspace.read_with(cx, |workspace, _| {
+            assert!(matches!(
+                workspace.documents[1].content,
+                Content::Unavailable(_)
+            ));
+        });
+    }
+
+    #[gpui_kit::test]
+    async fn another_repo_closes_the_open_files(cx: &mut TestAppContext) {
+        let (window, workspace, _folder) = open_project(cx).await;
+        click(window, "guide-1", cx);
+
+        let other = empty_repo();
+        press_open(window, cx);
+        answer(Some(other.path()), cx);
+        assert!(open_paths(&workspace, cx).is_empty());
     }
 }

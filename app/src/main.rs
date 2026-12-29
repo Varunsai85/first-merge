@@ -1,5 +1,6 @@
 //! The First Merge desktop app.
 
+mod document;
 mod load;
 mod start_page;
 mod text;
@@ -13,7 +14,7 @@ use gpui_kit::{
 use std::path::PathBuf;
 use workspace::Workspace;
 
-actions!(first_merge, [OpenRepo, Quit]);
+actions!(first_merge, [OpenRepo, GoBack, Quit]);
 
 /// Starts the app. An optional argument names the repo to open: `first-merge-app path/to/repo`.
 fn main() {
@@ -30,23 +31,25 @@ fn main() {
         });
 }
 
-/// The keyboard shortcuts for opening a repo and quitting.
-const SHORTCUTS: (&str, &str) = if cfg!(target_os = "macos") {
-    ("cmd-o", "cmd-q")
+/// The keyboard shortcuts for opening a repo, going back and quitting.
+const SHORTCUTS: [&str; 3] = if cfg!(target_os = "macos") {
+    ["cmd-o", "cmd-[", "cmd-q"]
 } else {
-    ("ctrl-o", "ctrl-q")
+    ["ctrl-o", "alt-left", "ctrl-q"]
 };
 
 /// Connects the menus and keyboard shortcuts.
 fn set_up_menus(cx: &mut App) {
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.bind_keys([
-        KeyBinding::new(SHORTCUTS.0, OpenRepo, None),
-        KeyBinding::new(SHORTCUTS.1, Quit, None),
+        KeyBinding::new(SHORTCUTS[0], OpenRepo, None),
+        KeyBinding::new(SHORTCUTS[1], GoBack, None),
+        KeyBinding::new(SHORTCUTS[2], Quit, None),
     ]);
     cx.set_menus([
         Menu::new("First Merge").items([MenuItem::action("Quit First Merge", Quit)]),
         Menu::new("File").items([MenuItem::action("Open Repository…", OpenRepo)]),
+        Menu::new("Go").items([MenuItem::action("Back", GoBack)]),
     ]);
 
     // There is only one window, so closing it ends the app.
