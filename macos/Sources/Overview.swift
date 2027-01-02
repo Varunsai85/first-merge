@@ -119,3 +119,10 @@ struct Overview: View {
                     in: RoundedRectangle(cornerRadius: 18))
     }
 }
+
+#if FIRST_MERGE_PREVIEWS
+#Preview("Overview") {
+    Workspace(repo: Sample.repo)
+        .frame(width: 1120, height: 720)
+}
+#endif

@@ -31,8 +31,13 @@ enum Page: String, CaseIterable, Identifiable {
 
 struct Workspace: View {
     let repo: Repository
-    @ViewState private var selection: Page = .overview
+    @ViewState private var selection: Page
     @ViewState private var path = NavigationPath()
+
+    init(repo: Repository, page: Page = .overview) {
+        self.repo = repo
+        _selection = ViewState(initialValue: page)
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -198,3 +203,42 @@ struct Browser<Item, Row: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
+
+#if FIRST_MERGE_PREVIEWS
+#Preview("Overview") {
+    Workspace(repo: Sample.repo, page: .overview)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Where to start") {
+    Workspace(repo: Sample.repo, page: .start)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Modules") {
+    Workspace(repo: Sample.repo, page: .modules)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Branches") {
+    Workspace(repo: Sample.repo, page: .branches)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Remotes") {
+    Workspace(repo: Sample.repo, page: .remotes)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Commits") {
+    Workspace(repo: Sample.repo, page: .commits)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Merges") {
+    Workspace(repo: Sample.repo, page: .merges)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Hotspots") {
+    Workspace(repo: Sample.repo, page: .hotspots)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Empty repository") {
+    Workspace(repo: Sample.empty, page: .merges)
+        .frame(width: 1120, height: 720)
+}
+#endif

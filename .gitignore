@@ -1,1 +1,4 @@
 /target
+xcuserdata/
+*.xcuserstate
+.DS_Store

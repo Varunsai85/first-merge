@@ -102,6 +102,7 @@ struct ReadError: LocalizedError {
     var errorDescription: String? { message }
 }
 
+#if !FIRST_MERGE_PREVIEWS
 func query<T: Decodable>(_ operation: String, _ root: String, _ file: String = "") throws -> T {
     guard let pointer = fm_query(operation, root, file) else {
         throw ReadError(message: "No response from Rust.")
@@ -114,6 +115,7 @@ func query<T: Decodable>(_ operation: String, _ root: String, _ file: String = "
     }
     return value
 }
+#endif
 
 func linkedFile(from file: String, url: URL) -> String? {
     guard url.scheme == nil, url.host == nil,

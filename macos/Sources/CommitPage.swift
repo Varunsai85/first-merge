@@ -220,3 +220,10 @@ private struct PatchView: View {
         }
     }
 }
+
+#if FIRST_MERGE_PREVIEWS
+#Preview("Commit diff") {
+    CommitPage(root: Sample.repo.root, route: CommitRoute(initial: Sample.commits[0], commits: Sample.commits))
+        .frame(width: 1120, height: 720)
+}
+#endif

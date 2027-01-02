@@ -55,6 +55,21 @@ First Merge is at an early stage.
   its contents and recent history together.
 - **The command-line tool** provides the same repository analysis in the terminal.
 
+## Preview the UI in Xcode
+
+Open `macos/FirstMerge.xcodeproj` in Xcode 16 or newer. Choose **First Merge Previews**
+and **My Mac**. Open `Sources/Workspace.swift`, choose **Editor → Canvas** and click
+**Resume** if the canvas is paused. Use the preview tabs to switch screens or
+click through the sidebar in live mode. Editing SwiftUI views refreshes the preview.
+
+- `Workspace.swift` covers the sidebar pages and an empty repository.
+- `FirstMerge.swift`, `Overview.swift` and `Rows.swift` show the welcome, overview and onboarding screens.
+- `Reader.swift` previews Markdown, source code and file history. `CommitPage.swift` previews a diff.
+
+Press **⌘R** in Xcode to run the sample workspace in its own window. This scheme uses
+`Previews/Sample.swift` and requires no Rust build. Use the build script below to open
+real repositories and test the Rust integration.
+
 ## Run on macOS
 
 Use macOS 14 or later, [Rust](https://rustup.rs) and the Apple Command Line Tools

@@ -142,3 +142,10 @@ struct StartPage: View {
         }
     }
 }
+
+#if FIRST_MERGE_PREVIEWS
+#Preview("Where to start") {
+    Workspace(repo: Sample.repo, page: .start)
+        .frame(width: 1120, height: 720)
+}
+#endif

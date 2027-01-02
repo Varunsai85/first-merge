@@ -1,0 +1,102 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		AA0000000000000000000001 /* Project */ = {
+			isa = PBXProject;
+			buildConfigurationList = AA0000000000000000000010;
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = AA0000000000000000000002;
+			productRefGroup = AA0000000000000000000005;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AA0000000000000000000007);
+		};
+		AA0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (AA0000000000000000000003, AA0000000000000000000004, AA0000000000000000000005);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000003 /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000004 /* Previews */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Previews;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (AA0000000000000000000006);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000006 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = "First Merge Previews.app";
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AA0000000000000000000007 /* First Merge Previews */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000011;
+			buildPhases = (AA0000000000000000000008);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (AA0000000000000000000003, AA0000000000000000000004);
+			name = "First Merge Previews";
+			productName = "First Merge Previews";
+			productReference = AA0000000000000000000006;
+			productType = "com.apple.product-type.application";
+		};
+		AA0000000000000000000008 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000010 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA0000000000000000000012);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0000000000000000000011 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA0000000000000000000013);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0000000000000000000012 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				SDKROOT = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_VERSION = 6.0;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000013 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.firstmerge.previews;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG FIRST_MERGE_PREVIEWS";
+			};
+			name = Debug;
+		};
+	};
+	rootObject = AA0000000000000000000001;
+}

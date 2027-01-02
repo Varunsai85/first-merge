@@ -2,6 +2,7 @@ import SwiftUI
 // Explicitly use the property wrapper on Command Line Tools without SwiftUIMacros.
 typealias ViewState<Value> = SwiftUI.State<Value>
 
+#if !FIRST_MERGE_PREVIEWS
 @main
 struct FirstMerge: App {
     @ViewState private var folder = CommandLine.arguments.dropFirst().first { !$0.hasPrefix("-") }
@@ -16,13 +17,7 @@ struct FirstMerge: App {
                     }
                     .id(revision)
                 } else {
-                    ContentUnavailableView {
-                        Label("First Merge", systemImage: "arrow.triangle.branch")
-                    } description: {
-                        Text("Explore a local Git repository and find your first contribution.")
-                    } actions: {
-                        Button("Open Repository…", action: choose).buttonStyle(.borderedProminent)
-                    }
+                    Welcome(choose: choose)
                 }
             }
             .frame(minWidth: 900, minHeight: 560)
@@ -50,6 +45,21 @@ struct FirstMerge: App {
         if panel.runModal() == .OK, let url = panel.url {
             folder = url.path
             revision = UUID()
+        }
+    }
+}
+#endif
+
+struct Welcome: View {
+    let choose: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("First Merge", systemImage: "arrow.triangle.branch")
+        } description: {
+            Text("Explore a local Git repository and find your first contribution.")
+        } actions: {
+            Button("Open Repository…", action: choose).buttonStyle(.borderedProminent)
         }
     }
 }
@@ -84,3 +94,10 @@ struct Loading<Value: Sendable, Content: View>: View {
         }
     }
 }
+
+#if FIRST_MERGE_PREVIEWS
+#Preview("Welcome") {
+    SampleWelcome()
+        .frame(width: 1120, height: 720)
+}
+#endif

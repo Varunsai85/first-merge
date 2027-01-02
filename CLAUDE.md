@@ -75,6 +75,8 @@ first-merge/
 ├── cli/                       ← package `first-merge-cli`, command `first-merge`
 │   └── src/main.rs            ← subcommands: info, log, modules, hotspots…
 └── macos/
+    ├── FirstMerge.xcodeproj   ← SwiftUI Canvas and sample app scheme
+    ├── Previews/              ← sample data and preview app entry point
     ├── Sources/               ← SwiftUI workspace, reader and repository models
     ├── bridge/                ← Rust static library and C header
     ├── build.sh               ← builds a local .app in target/
@@ -175,6 +177,14 @@ sign with Developer ID and notarize the release.
 - When asked to review, check the code against the architecture rule and the core design
   rules above.
 - Commit and push only when asked.
+
+## SwiftUI previews
+
+Open `macos/FirstMerge.xcodeproj` and select First Merge Previews on My Mac.
+Start in `Sources/Workspace.swift` with Editor → Canvas. The Xcode target defines
+`FIRST_MERGE_PREVIEWS` and uses sample queries instead of the Rust bridge.
+Keep previews behind this flag. Update `macos/Previews/Sample.swift` and the preview
+checks when adding queries. The release script still compiles only `Sources/` with Rust.
 
 ## Commands
 

@@ -24,3 +24,8 @@ git -C "$fixture" switch -q main
 git -C "$fixture" merge -q --no-ff feature -m "Merge branch 'feature'"
 git -C "$fixture" remote add origin 'https://user:secret@example.com/demo.git?key=secret'
 target/mac-tests "$fixture"
+
+swiftc -swift-version 6 -module-cache-path target/swift-cache -D FIRST_MERGE_PREVIEWS \
+    macos/Sources/Repository.swift macos/Previews/Sample.swift macos/Tests/PreviewChecks.swift \
+    -o target/preview-tests
+target/preview-tests

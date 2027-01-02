@@ -149,3 +149,14 @@ struct MarkdownPage: View {
         }
     }
 }
+
+#if FIRST_MERGE_PREVIEWS
+#Preview("Source and history") {
+    SampleReader(file: Sample.code)
+        .frame(width: 1120, height: 720)
+}
+#Preview("Markdown") {
+    SampleReader(file: Sample.readme)
+        .frame(width: 1120, height: 720)
+}
+#endif
