@@ -22,13 +22,17 @@ fn repo_without_files_has_no_hotspots() {
 }
 
 #[test]
-fn counts_changes_and_leaves_out_lock_files() {
+fn counts_changes_and_leaves_out_lock_files_and_readmes() {
     let folder = empty_repo();
     let path = folder.path();
     change(path, &["src/main.rs", "README.md", "Cargo.lock"], "one");
-    change(path, &["src/main.rs", "Cargo.lock"], "two");
+    change(
+        path,
+        &["src/main.rs", "Cargo.lock", "docs/Readme.md", "guide.md"],
+        "two",
+    );
 
-    let expected = [("src/main.rs".to_string(), 2), ("README.md".to_string(), 1)];
+    let expected = [("src/main.rs".to_string(), 2), ("guide.md".to_string(), 1)];
     assert_eq!(hotspots(path, 10), expected);
 }
 

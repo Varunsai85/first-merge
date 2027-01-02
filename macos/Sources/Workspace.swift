@@ -2,6 +2,7 @@ import SwiftUI
 
 enum Page: String, CaseIterable, Identifiable {
     case overview = "Overview", start = "Where to start", modules = "Modules"
+    case examples = "Small contributions"
     case branches = "Branches", remotes = "Remotes"
     case commits = "Commits", merges = "Merges", hotspots = "Hotspots"
 
@@ -10,6 +11,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .overview: "square.grid.2x2"
         case .start: "book"
+        case .examples: "graduationcap"
         case .modules: "shippingbox"
         case .branches: "arrow.triangle.branch"
         case .remotes: "network"
@@ -45,6 +47,7 @@ struct Workspace: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 3) {
                         links("Explore", [.overview, .start, .modules])
+                        links("Learn", [.examples])
                         links("Repository", [.branches, .remotes])
                         links("Activity", [.commits, .merges, .hotspots])
                     }.padding(.horizontal, 12)
@@ -67,6 +70,9 @@ struct Workspace: View {
                     .background(Color(nsColor: .windowBackgroundColor))
                     .navigationTitle(page.rawValue)
                     .navigationSubtitle(repo.name)
+                    .navigationDestination(for: SmallChange.self) { example in
+                        ContributionGuide(root: repo.root, example: example)
+                    }
                     .navigationDestination(for: CommitRoute.self) { route in
                         CommitPage(root: repo.root, route: route)
                     }
@@ -89,7 +95,7 @@ struct Workspace: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: page.icon).frame(width: 18)
-                        .foregroundStyle(selected ? .white : page.tint)
+                        .foregroundStyle(page.tint)
                     Text(page.rawValue).fontWeight(selected ? .semibold : .regular)
                     Spacer(minLength: 0)
                     if page == .branches || page == .remotes {
@@ -98,11 +104,11 @@ struct Workspace: View {
                     }
                 }
                 .padding(10)
-                .foregroundStyle(selected ? Color.white : Color.primary)
-                .background(selected ? Color(red: 0.31, green: 0.32, blue: 0.78) : .clear,
-                            in: RoundedRectangle(cornerRadius: 9))
+                .foregroundStyle(Color.primary)
                 .contentShape(Rectangle())
-            }.buttonStyle(InteractiveStyle(tint: page.tint)).accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            .buttonStyle(InteractiveStyle(tint: page.tint, selected: selected, focusOpacity: 0.16))
+            .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 
@@ -130,6 +136,15 @@ struct Workspace: View {
         case .start:
             Loading(read: { [repo] () -> Onboarding in try query("start", repo.root) }) {
                 StartPage(data: $0)
+            }
+        case .examples:
+            Loading(read: { [repo] () -> [SmallChange] in try query("examples", repo.root) }) { examples in
+                Browser(hoverTint: .indigo, title: Page.examples.rawValue,
+                        note: "Explore a change from the latest 100 commits. Each example touches up to 3 text files and adds or removes at most 50 lines in total.",
+                        items: examples, key: \.id,
+                        search: { $0.commit.searchText + " " + $0.paths.joined(separator: " ") }) {
+                    ContributionLink(example: $0)
+                }
             }
         case .commits:
             Loading(read: { [repo] () -> [Commit] in try query("commits", repo.root) }) { commits in
@@ -178,7 +193,7 @@ struct Browser<Item, Row: View>: View {
                 Text(title).font(.largeTitle.bold())
                 Text(matches.count.formatted()).font(.callout.weight(.medium).monospacedDigit())
                     .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(.indigo.opacity(0.12), in: Capsule())
+                    .background(.indigo.opacity(0.12), in: Rectangle())
                 Spacer()
                 HStack(spacing: 7) {
                     Button("Search", systemImage: "magnifyingglass") { searching = true }
@@ -189,24 +204,23 @@ struct Browser<Item, Row: View>: View {
                     if filter.isEmpty {
                         Text("⌘F").foregroundStyle(.secondary).font(.caption)
                     } else {
-                        Button("Clear filter", systemImage: "xmark.circle.fill") { filter = ""; searching = true }
+                        Button("Clear filter", systemImage: "xmark.square.fill") { filter = ""; searching = true }
                     }
                 }
                 .labelStyle(.iconOnly).buttonStyle(.plain)
                 .padding(.horizontal, 12).frame(width: 215, height: 34)
-                .background(.secondary.opacity(0.08), in: Capsule())
-                .overlay(Capsule().strokeBorder(searching ? Color.accentColor : .secondary.opacity(0.15)))
+                .background(.secondary.opacity(0.08), in: Rectangle())
+                .overlay(Rectangle().strokeBorder(searching ? Color.accentColor : .secondary.opacity(0.15)))
                 Button {
                     reversed.toggle()
                 } label: {
                     Image(systemName: reversed ? "arrow.up" : "arrow.down")
                         .frame(width: 34, height: 34)
-                        .foregroundStyle(reversed ? Color.accentColor : .primary)
-                        .background(.secondary.opacity(0.08), in: Circle())
+                        .foregroundStyle(.primary)
+                        .background(.secondary.opacity(0.08), in: Rectangle())
                 }
-                .buttonStyle(InteractiveStyle())
-                .clipShape(Circle())
-                .contentShape(Circle())
+                .buttonStyle(InteractiveStyle(selected: reversed))
+                .contentShape(Rectangle())
                 .accessibilityLabel("Reverse order")
                 .help(reversed ? "Restore original order" : "Reverse order")
             }
@@ -223,7 +237,10 @@ struct Browser<Item, Row: View>: View {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(matches, id: key) { item in
-                            ActivityRow(tint: hoverTint) { row(item) }
+                            row(item)
+                                .buttonStyle(InteractiveStyle(tint: hoverTint, labelPadding: 8))
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 5)
                             Divider().padding(.horizontal, 28)
                         }
                     }

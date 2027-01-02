@@ -21,6 +21,7 @@ struct FirstMerge: App {
                 }
             }
             .frame(minWidth: 900, minHeight: 560)
+            .themeControls()
             .toolbar {
                 Button("Refresh", systemImage: "arrow.clockwise") { revision = UUID() }
                     .disabled(folder == nil).keyboardShortcut("r")
@@ -56,7 +57,7 @@ struct Welcome: View {
     var body: some View {
         VStack(spacing: 18) {
             ProjectMark(size: 86)
-            Text("First Merge").font(.system(size: 36, weight: .bold, design: .rounded))
+            Text("First Merge").font(.system(size: 36, weight: .bold, design: .default))
             Text("Explore a local Git repository and find your first contribution.")
                 .foregroundStyle(.secondary).font(.title3)
             Button("Open Repository…", systemImage: "folder", action: choose)

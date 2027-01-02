@@ -15,7 +15,7 @@ struct BranchRow: View {
             Spacer()
             if current {
                 Text("Current").font(.caption.bold()).foregroundStyle(.teal)
-                    .padding(.horizontal, 10).padding(.vertical, 4).background(.teal.opacity(0.12), in: Capsule())
+                    .padding(.horizontal, 10).padding(.vertical, 4).background(.teal.opacity(0.12), in: Rectangle())
             }
             CopyButton(value: name, label: "Copy branch name")
         }
@@ -52,9 +52,9 @@ struct ModuleRow: View {
             Text(module.languages.joined(separator: " · ")).foregroundStyle(.secondary)
                 .lineLimit(2).help(module.languages.joined(separator: ", "))
             GeometryReader { proxy in
-                Capsule().fill(.indigo.opacity(0.13))
+                Rectangle().fill(.indigo.opacity(0.13))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(.indigo.gradient)
+                        Rectangle().fill(.indigo.gradient)
                             .frame(width: proxy.size.width * CGFloat(module.files) / CGFloat(largest))
                     }
             }.frame(width: 100, height: 7).accessibilityHidden(true)
@@ -108,7 +108,7 @@ struct CommitRow: View {
             Spacer()
             Text(commit.shortID).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .padding(.horizontal, 7).padding(.vertical, 4)
-                .background(.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
+                .background(.secondary.opacity(0.09), in: Rectangle())
                 .help(commit.id)
         }
     }
@@ -128,8 +128,8 @@ struct FileLink: View {
                 Spacer()
                 if let fraction {
                     GeometryReader { area in
-                        Capsule().fill(tint.opacity(0.12)).overlay(alignment: .leading) {
-                            Capsule().fill(tint.gradient).frame(width: area.size.width * fraction)
+                        Rectangle().fill(tint.opacity(0.12)).overlay(alignment: .leading) {
+                            Rectangle().fill(tint.gradient).frame(width: area.size.width * fraction)
                         }
                     }.frame(width: 84, height: 6).accessibilityHidden(true)
                 }

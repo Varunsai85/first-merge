@@ -7,6 +7,7 @@ struct PreviewApp: App {
         Window("First Merge • Sample repository", id: "sample") {
             Workspace(repo: Sample.repo)
                 .frame(minWidth: 900, minHeight: 560)
+                .themeControls()
         }.defaultSize(width: 1160, height: 790)
     }
 }

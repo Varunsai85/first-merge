@@ -1,6 +1,7 @@
 pub mod commit_detail;
 pub mod commits;
 pub mod error;
+mod examples;
 pub mod file_history;
 pub mod files;
 pub mod hotspots;

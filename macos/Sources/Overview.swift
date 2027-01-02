@@ -54,8 +54,8 @@ struct Overview: View {
                             Text(count(module.files, "file")).foregroundStyle(.secondary).monospacedDigit()
                         }
                         GeometryReader { proxy in
-                            Capsule().fill(.indigo.opacity(0.12)).overlay(alignment: .leading) {
-                                Capsule().fill(LinearGradient(colors: [.indigo, .cyan],
+                            Rectangle().fill(.indigo.opacity(0.12)).overlay(alignment: .leading) {
+                                Rectangle().fill(LinearGradient(colors: [.indigo, .cyan],
                                     startPoint: .leading, endPoint: .trailing))
                                     .frame(width: proxy.size.width * CGFloat(module.files) / CGFloat(modules[0].files))
                             }
@@ -124,11 +124,24 @@ private struct Activity: View {
                 HStack {
                     Label("Activity", systemImage: "chart.bar.fill").font(.title3.bold())
                     Spacer()
-                    Picker("Period", selection: $period) {
-                        Text("2 weeks").tag(14)
-                        Text("30 days").tag(30)
-                    }.labelsHidden().pickerStyle(.segmented).fixedSize()
-                        .onChange(of: period) { selected = nil; hovered = nil }
+                    HStack(spacing: 0) {
+                        ForEach([14, 30], id: \.self) { days in
+                            Button {
+                                period = days
+                            } label: {
+                                Text(days == 14 ? "2 weeks" : "30 days")
+                                    .font(.callout.weight(period == days ? .bold : .regular))
+                                    .foregroundStyle(.primary)
+                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                            }
+                            .buttonStyle(InteractiveStyle(tint: .indigo, selected: period == days))
+                            .accessibilityAddTraits(period == days ? .isSelected : [])
+                        }
+                    }
+                    .fixedSize()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Period")
+                    .onChange(of: period) { selected = nil; hovered = nil }
                 }
                 if commits.isEmpty {
                     Text("No commits yet.").foregroundStyle(.secondary)
@@ -158,7 +171,7 @@ private struct Activity: View {
                     HStack {
                         if let selected {
                             Text(selected, format: .dateTime.month(.wide).day()).font(.title3.bold())
-                            Button("Clear date", systemImage: "xmark.circle.fill") { self.selected = nil }
+                            Button("Clear date", systemImage: "xmark.square.fill") { self.selected = nil }
                                 .labelStyle(.iconOnly).buttonStyle(.borderless).help("Clear date")
                         } else {
                             Text("Recent commits").font(.title3.bold())
@@ -184,8 +197,8 @@ private struct Activity: View {
             }
         } label: {
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 4).fill(.secondary.opacity(active ? 0.16 : 0.055))
-                RoundedRectangle(cornerRadius: 4)
+                Rectangle().fill(.secondary.opacity(active ? 0.16 : 0.055))
+                Rectangle()
                     .fill((active ? Color.cyan : .indigo).gradient)
                     .opacity(total == 0 ? 0.18 : 1)
                     .frame(height: max(3, 90 * CGFloat(total) / CGFloat(peak)))

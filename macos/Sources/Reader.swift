@@ -57,8 +57,14 @@ struct Reader: View {
                 Text(commit.shortID).font(.body.monospaced()).foregroundStyle(.secondary)
                 Text(commit.title).font(.headline).lineLimit(1).help(commit.title)
                 Spacer()
-                Button("Latest file") { selected = nil }
-                    .help("Return to the latest committed version")
+                Button {
+                    selected = nil
+                } label: {
+                    Text("Latest file").padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(.secondary.opacity(0.1))
+                }
+                .buttonStyle(InteractiveStyle())
+                .help("Return to the latest committed version")
             }.padding(14)
             Divider()
             Loading(read: { [root, file] () -> ChangedFile in
@@ -128,7 +134,7 @@ struct MarkdownPage: View {
                             .bold().padding(.top, 8)
                     case .codeBlock:
                         block.font(.system(.body, design: .monospaced)).padding(12)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                            .background(.quaternary, in: Rectangle())
                     default:
                         if let item = intent?.components.first(where: {
                             if case .listItem = $0.kind { return true }

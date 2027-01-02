@@ -80,10 +80,13 @@ func query<T: Decodable>(_ operation: String, _ root: String, _ file: String = "
             Module(path: "cli", languages: ["Rust", "Shell"], files: 17),
             Module(path: "", languages: ["Shell"], files: 5)
         ]
+    case "examples":
+        value = empty ? [] : [SmallChange(commit: Sample.commits[0], paths: [Sample.code],
+                                          tests: [], added: 1, removed: 1)]
     case "commits": value = empty ? [] : Sample.commits
     case "merges": value = empty ? [] : [Merge(commit: Sample.commits[1], branch: "docs/setup", count: 2)]
     case "hotspots":
-        value = empty ? [] : [Hotspot(path: Sample.code, changes: 2), Hotspot(path: Sample.readme, changes: 1)]
+        value = empty ? [] : [Hotspot(path: Sample.code, changes: 2)]
     case "start": value = empty ? Onboarding(guides: [], starters: []) : Sample.onboarding
     case "history":
         value = Sample.commits.filter { commit in

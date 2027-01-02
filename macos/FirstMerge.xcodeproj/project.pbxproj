@@ -1,26 +1,16 @@
 // !$*UTF8*$!
 {
 	archiveVersion = 1;
-	classes = {};
+	classes = {
+	};
 	objectVersion = 77;
 	objects = {
-		AA0000000000000000000001 /* Project */ = {
-			isa = PBXProject;
-			buildConfigurationList = AA0000000000000000000010;
-			developmentRegion = en;
-			knownRegions = (en, Base);
-			mainGroup = AA0000000000000000000002;
-			productRefGroup = AA0000000000000000000005;
-			preferredProjectObjectVersion = 77;
-			projectDirPath = "";
-			projectRoot = "";
-			targets = (AA0000000000000000000007);
-		};
-		AA0000000000000000000002 = {
-			isa = PBXGroup;
-			children = (AA0000000000000000000003, AA0000000000000000000004, AA0000000000000000000005);
-			sourceTree = "<group>";
-		};
+
+/* Begin PBXFileReference section */
+		AA0000000000000000000006 /* First Merge Previews.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = "First Merge Previews.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
 		AA0000000000000000000003 /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sources;
@@ -31,61 +21,97 @@
 			path = Previews;
 			sourceTree = "<group>";
 		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000003 /* Sources */,
+				AA0000000000000000000004 /* Previews */,
+				AA0000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
 		AA0000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
-			children = (AA0000000000000000000006);
+			children = (
+				AA0000000000000000000006 /* First Merge Previews.app */,
+			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AA0000000000000000000006 = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.application;
-			path = "First Merge Previews.app";
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
 		AA0000000000000000000007 /* First Merge Previews */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AA0000000000000000000011;
-			buildPhases = (AA0000000000000000000008);
-			buildRules = ();
-			dependencies = ();
-			fileSystemSynchronizedGroups = (AA0000000000000000000003, AA0000000000000000000004);
+			buildConfigurationList = AA0000000000000000000011 /* Build configuration list for PBXNativeTarget "First Merge Previews" */;
+			buildPhases = (
+				AA0000000000000000000008 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000000000000000000003 /* Sources */,
+				AA0000000000000000000004 /* Previews */,
+			);
 			name = "First Merge Previews";
 			productName = "First Merge Previews";
-			productReference = AA0000000000000000000006;
+			productReference = AA0000000000000000000006 /* First Merge Previews.app */;
 			productType = "com.apple.product-type.application";
 		};
-		AA0000000000000000000008 = {
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+			};
+			buildConfigurationList = AA0000000000000000000010 /* Build configuration list for PBXProject "FirstMerge" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AA0000000000000000000002;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AA0000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0000000000000000000007 /* First Merge Previews */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000008 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		AA0000000000000000000010 = {
-			isa = XCConfigurationList;
-			buildConfigurations = (AA0000000000000000000012);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
-		AA0000000000000000000011 = {
-			isa = XCConfigurationList;
-			buildConfigurations = (AA0000000000000000000013);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
-		AA0000000000000000000012 = {
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000012 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				SDKROOT = macosx;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				ONLY_ACTIVE_ARCH = YES;
-				SWIFT_VERSION = 6.0;
+				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
-		AA0000000000000000000013 = {
+		AA0000000000000000000013 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
@@ -97,6 +123,26 @@
 			};
 			name = Debug;
 		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000010 /* Build configuration list for PBXProject "FirstMerge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000012 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0000000000000000000011 /* Build configuration list for PBXNativeTarget "First Merge Previews" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000013 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
 	};
-	rootObject = AA0000000000000000000001;
+	rootObject = AA0000000000000000000001 /* Project object */;
 }

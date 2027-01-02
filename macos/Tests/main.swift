@@ -23,7 +23,8 @@ precondition(modules.contains { $0.path == "core" && $0.files > 0 && $0.language
 let commits: [Commit] = try query("commits", repo.root)
 precondition((1...100).contains(commits.count))
 let hotspots: [Hotspot] = try query("hotspots", repo.root)
-precondition(hotspots.contains { $0.path == "README.md" && $0.changes > 0 })
+precondition(!hotspots.contains { $0.path == "README.md" })
+precondition(hotspots.contains { $0.path == "core/src/lib.rs" && $0.changes > 0 })
 
 let fixture: Repository = try query("open", CommandLine.arguments[1])
 precondition(fixture.orderedBranches == ["main", "feature"])
@@ -39,6 +40,10 @@ let initialPatch: Patch = try query("patch", fixture.root, initial.files[0].pair
 precondition(initialPatch.added == 2 && initialPatch.removed == 0)
 let featureCommits: [Commit] = try query("commits", fixture.root)
 let change = featureCommits.first { $0.title == "Change" }!
+let examples: [SmallChange] = try query("examples", fixture.root)
+precondition(examples.map(\.id) == [change.id])
+precondition(examples[0].added == 2 && examples[0].removed == 1)
+precondition(examples[0].paths == ["another.txt", "demo.txt"] && examples[0].tests.isEmpty)
 let changeDetail: CommitDetail = try query("detail", fixture.root, change.id)
 precondition(changeDetail.message == "Change\n\nFull message body.\n")
 let demoHistory: [Commit] = try query("history", fixture.root, "demo.txt")

@@ -193,3 +193,13 @@ pub enum BlobText {
     Binary,
     TooLarge,
 }
+
+/// A small text change and the subset of paths that look like tests.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmallChange {
+    pub commit: CommitInfo,
+    pub paths: Vec<String>,
+    pub tests: Vec<String>,
+    pub added: usize,
+    pub removed: usize,
+}

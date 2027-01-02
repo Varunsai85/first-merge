@@ -53,7 +53,12 @@ First Merge is at an early stage.
   module sizes and recent commits. Use the sidebar to filter these lists, explore merges,
   browse frequently changed files or find guides and starter files. Open a file to see
   its contents and recent history together.
-- **The command-line tool** provides the same repository analysis in the terminal.
+- **Learn → Small contributions** lets you read a commit message, predict the change,
+  reveal the diff and look for tests. It checks the latest 100 commits for single-parent
+  changes with at most three text files and 50 added and removed lines combined. It skips
+  known lockfiles, submodules and files over 256 KiB. Size alone cannot tell you how
+  difficult a change was.
+- **The command-line tool** provides repository analysis in the terminal.
 
 ## Preview the UI in Xcode
 
@@ -79,6 +84,9 @@ with Swift 6. From the project folder, build and open the native app.
 ./macos/build.sh
 open "target/First Merge.app"
 ```
+
+Use the palette button in the toolbar to choose Light (default), Dark or System.
+System follows macOS. The app and the sample app remember their choices separately.
 
 Press ⌘O to choose a repository. To open a specific folder at launch, run
 `open -n "target/First Merge.app" --args "$PWD"`. Module and file data reflect the latest commit. Press ⌘R to refresh.

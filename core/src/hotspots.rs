@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 impl Repo {
     /// Lists the files that changed in the latest `commit_limit` commits, most changed first.
     ///
-    /// Leaves out files that no longer exist, and lock files, which tools write. A file that was
+    /// Leaves out deleted files, lock files and README.md at any depth. A file that was
     /// renamed only counts the changes made under its current name.
     ///
     /// # Errors
@@ -20,7 +20,7 @@ impl Repo {
 
         let mut readable = HashSet::new();
         for file in self.files()? {
-            if !is_lock_file(&file) {
+            if !excluded_from_hotspots(&file) {
                 readable.insert(file);
             }
         }
@@ -83,8 +83,15 @@ impl Repo {
     }
 }
 
-/// Tells whether a file is written by a package manager, so there's no point in reading it.
-fn is_lock_file(path: &str) -> bool {
+/// Exclude README.md and package manager lock files from the ranking.
+fn excluded_from_hotspots(path: &str) -> bool {
+    path.rsplit('/')
+        .next()
+        .is_some_and(|name| name.eq_ignore_ascii_case("README.md"))
+        || is_lock_file(path)
+}
+
+pub(crate) fn is_lock_file(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     let known = ["package-lock.json", "pnpm-lock.yaml", "go.sum"];
     name.ends_with(".lock") || known.contains(&name)
@@ -174,9 +181,9 @@ mod tests {
 
     #[test]
     fn recognises_lock_files() {
-        assert!(is_lock_file("Cargo.lock"));
-        assert!(is_lock_file("web/package-lock.json"));
-        assert!(!is_lock_file("src/lock.rs"));
-        assert!(!is_lock_file("package.json"));
+        assert!(excluded_from_hotspots("Cargo.lock"));
+        assert!(excluded_from_hotspots("web/package-lock.json"));
+        assert!(!excluded_from_hotspots("src/lock.rs"));
+        assert!(!excluded_from_hotspots("package.json"));
     }
 }

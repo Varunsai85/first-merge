@@ -423,6 +423,7 @@ name = "first-merge-core"
 version = "0.1.0"
 dependencies = [
  "gix",
+ "gix-imara-diff",
  "tempfile",
  "thiserror",
 ]

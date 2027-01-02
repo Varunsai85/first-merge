@@ -109,7 +109,7 @@ fn file_stem(path: &str) -> &str {
 }
 
 /// Tells whether a file only contains tests, judging by its folder and name.
-fn is_test_file(path: &str) -> bool {
+pub(crate) fn is_test_file(path: &str) -> bool {
     let (folder, _) = split_path(path);
     let in_test_folder = folder
         .split('/')

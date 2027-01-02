@@ -112,15 +112,12 @@ struct HistoryButton: View {
                 }.font(.caption)
             }
             .padding(14)
-            .background {
-                if active { Rectangle().fill(Color.accentColor.opacity(0.18)) }
-            }
             .overlay(alignment: .leading) {
                 if active { Rectangle().fill(Color.accentColor).frame(width: 4) }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(InteractiveStyle())
+        .buttonStyle(InteractiveStyle(selected: active))
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 }

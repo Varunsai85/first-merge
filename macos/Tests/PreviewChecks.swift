@@ -11,8 +11,18 @@ struct PreviewChecks {
         let empty: [Merge] = try query("merges", Sample.empty.root)
         precondition(empty.isEmpty)
 
+        let examples: [SmallChange] = try query("examples", root)
+        let none: [SmallChange] = try query("examples", Sample.empty.root)
+        precondition(none.isEmpty && examples.count == 1)
+        let example = examples[0]
+        let detail: CommitDetail = try query("detail", root, example.id)
+        precondition(detail.files.map(\.path) == example.paths)
+        let diff: Patch = try query("patch", root, detail.files[0].pair)
+        precondition(diff.added == example.added && diff.removed == example.removed)
+
         let start: Onboarding = try query("start", root)
         let hotspots: [Hotspot] = try query("hotspots", root)
+        precondition(!hotspots.contains { $0.path == Sample.readme })
         let paths = start.guides.map(\.path) + start.starters.map(\.path) + hotspots.map(\.path)
         for path in Set(paths) {
             let document: Document = try query(path.hasSuffix(".md") ? "markdown" : "dark", root, path)

@@ -108,6 +108,15 @@ fn query(operation: &str, root: &str, file: &str) -> Result<Value, Box<dyn std::
                 }))
                 .collect::<Vec<_>>()
         ),
+        "examples" => json!(
+            repo.small_changes(100)?
+                .iter()
+                .map(|c| json!({
+                    "commit":commit(&c.commit), "paths":c.paths, "tests":c.tests,
+                    "added":c.added, "removed":c.removed
+                }))
+                .collect::<Vec<_>>()
+        ),
         "detail" => {
             let detail = repo.commit_detail(file)?;
             let files: Vec<_> = detail

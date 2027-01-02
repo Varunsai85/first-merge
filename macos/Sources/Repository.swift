@@ -87,6 +87,13 @@ struct Commit: Decodable, Identifiable, Hashable, Sendable {
     let timestamp: TimeInterval
 }
 
+struct SmallChange: Decodable, Identifiable, Hashable, Sendable {
+    let commit: Commit
+    let paths, tests: [String]
+    let added, removed: Int
+    var id: String { commit.id }
+}
+
 struct Document: Decodable, Sendable {
     let text: String
     let spans: [[Int]]
