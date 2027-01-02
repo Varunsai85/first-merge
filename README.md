@@ -86,6 +86,11 @@ Toggle the clock button to show or hide up to 30 changes.
 Select a commit under Recent changes to see its diff for just the open file.
 Choose Latest file to return to the current committed version.
 
+On Overview, hover over the activity chart to see daily counts. Click a bar to filter
+the commits below it, then click it again to clear the date. The chart uses up to 100
+recent commits and ends on the latest commit date. Open a diff directly from Overview
+or Merges. In lists, press ⌘F to filter and use the arrow to reverse the order.
+
 Select a row in Commits to inspect its diff and full message. Choose another commit
 in the lower-right list to switch in place. Drag either divider to resize the panes.
 Diffs compare against the first parent. The initial commit starts from an empty tree.

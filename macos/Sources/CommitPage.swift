@@ -120,7 +120,7 @@ struct HistoryButton: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(InteractiveStyle())
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 }

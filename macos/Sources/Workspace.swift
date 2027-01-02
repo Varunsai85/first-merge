@@ -50,10 +50,13 @@ struct Workspace: View {
                     }.padding(.horizontal, 12)
                 }
                 Divider()
-                Label("Read only", systemImage: "lock").font(.caption)
-                    .foregroundStyle(.secondary).padding()
+                VStack(alignment: .leading, spacing: 7) {
+                    Label(repo.head.label, systemImage: "arrow.triangle.branch")
+                        .font(.callout.monospaced()).lineLimit(1).truncationMode(.middle)
+                    Label("Read only", systemImage: "lock").font(.caption).foregroundStyle(.secondary)
+                }.padding()
             }
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(.thinMaterial)
             .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
             .navigationTitle(repo.name)
         } detail: {
@@ -99,7 +102,7 @@ struct Workspace: View {
                 .background(selected ? Color(red: 0.31, green: 0.32, blue: 0.78) : .clear,
                             in: RoundedRectangle(cornerRadius: 9))
                 .contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+            }.buttonStyle(InteractiveStyle(tint: page.tint)).accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 
@@ -119,7 +122,7 @@ struct Workspace: View {
             }
         case .modules:
             Loading(read: { [repo] () -> [Module] in try query("modules", repo.root) }) { modules in
-                Browser(title: "Modules", note: "Packages in the latest commit, largest first. Each file counts once.",
+                Browser(title: "Modules", note: "Packages in the latest commit. Each file counts once.",
                         items: modules, key: \.path, search: { $0.name + " " + $0.languages.joined(separator: " ") }) {
                     ModuleRow(module: $0, largest: modules.first?.files ?? 1)
                 }
@@ -130,32 +133,26 @@ struct Workspace: View {
             }
         case .commits:
             Loading(read: { [repo] () -> [Commit] in try query("commits", repo.root) }) { commits in
-                Browser(title: "Commits", note: "The latest 100 commits reachable from HEAD.",
+                Browser(hoverTint: .indigo, title: "Commits", note: "The latest 100 commits reachable from HEAD.",
                         items: commits, key: \.id, search: { $0.searchText }) {
-                    let commit = $0
-                    Button {
-                        path.append(CommitRoute(initial: commit, commits: commits))
-                    } label: {
-                        HStack {
-                            CommitRow(commit: commit)
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    CommitLink(commit: $0, commits: commits)
                 }
             }
         case .merges:
             Loading(read: { [repo] () -> [Merge] in try query("merges", repo.root) }) { merges in
-                Browser(title: "Merges", note: "Up to 50 merge commits. Squash and fast-forward merges leave no merge commit.",
+                let mergeCommits = merges.map(\.commit)
+                Browser(hoverTint: .teal, title: "Merges", note: "Up to 50 merge commits. Squash and fast-forward merges leave no merge commit.",
                         items: merges, key: \.commit.id, search: { $0.commit.searchText + " " + ($0.branch ?? "") }) {
-                    CommitRow(commit: $0.commit, merge: $0)
+                    CommitLink(commit: $0.commit, commits: mergeCommits, merge: $0)
                 }
             }
         case .hotspots:
             Loading(read: { [repo] () -> [Hotspot] in try query("hotspots", repo.root) }) { files in
-                Browser(title: "Hotspots", note: "Files changed most often across the latest 500 non-merge commits.",
+                Browser(hoverTint: .orange, title: "Hotspots", note: "Files changed most often across the latest 500 non-merge commits.",
                         items: files, key: \.path, search: { $0.path }) { file in
                     FileLink(path: file.path, title: file.path, icon: "flame.fill", tint: .orange,
-                             caption: count(file.changes, "change"))
+                             caption: count(file.changes, "change"),
+                             fraction: Double(file.changes) / Double(max(1, files.first?.changes ?? 1)))
                 }
             }
         }
@@ -163,22 +160,55 @@ struct Workspace: View {
 }
 
 struct Browser<Item, Row: View>: View {
+    var hoverTint: Color? = nil
     let title, note: String
     let items: [Item]
     let key: KeyPath<Item, String>
     let search: (Item) -> String
     @ViewBuilder let row: (Item) -> Row
     @ViewState private var filter = ""
+    @ViewState private var reversed = false
+    @FocusState private var searching: Bool
 
     var body: some View {
-        let matches = filter.isEmpty ? items : items.filter { search($0).localizedCaseInsensitiveContains(filter) }
+        let filtered = filter.isEmpty ? items : items.filter { search($0).localizedCaseInsensitiveContains(filter) }
+        let matches = reversed ? Array(filtered.reversed()) : filtered
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(title).font(.largeTitle.bold())
-                Text(matches.count.formatted()).foregroundStyle(.secondary)
+                Text(matches.count.formatted()).font(.callout.weight(.medium).monospacedDigit())
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(.indigo.opacity(0.12), in: Capsule())
                 Spacer()
-                TextField("Filter \(title.lowercased())", text: $filter)
-                    .textFieldStyle(.roundedBorder).frame(width: 210)
+                HStack(spacing: 7) {
+                    Button("Search", systemImage: "magnifyingglass") { searching = true }
+                        .keyboardShortcut("f").help("Filter (⌘F)")
+                    TextField("Filter \(title.lowercased())", text: $filter)
+                        .textFieldStyle(.plain).focused($searching)
+                        .onExitCommand { filter = ""; searching = false }
+                    if filter.isEmpty {
+                        Text("⌘F").foregroundStyle(.secondary).font(.caption)
+                    } else {
+                        Button("Clear filter", systemImage: "xmark.circle.fill") { filter = ""; searching = true }
+                    }
+                }
+                .labelStyle(.iconOnly).buttonStyle(.plain)
+                .padding(.horizontal, 12).frame(width: 215, height: 34)
+                .background(.secondary.opacity(0.08), in: Capsule())
+                .overlay(Capsule().strokeBorder(searching ? Color.accentColor : .secondary.opacity(0.15)))
+                Button {
+                    reversed.toggle()
+                } label: {
+                    Image(systemName: reversed ? "arrow.up" : "arrow.down")
+                        .frame(width: 34, height: 34)
+                        .foregroundStyle(reversed ? Color.accentColor : .primary)
+                        .background(.secondary.opacity(0.08), in: Circle())
+                }
+                .buttonStyle(InteractiveStyle())
+                .clipShape(Circle())
+                .contentShape(Circle())
+                .accessibilityLabel("Reverse order")
+                .help(reversed ? "Restore original order" : "Reverse order")
             }
             .padding(.horizontal, 28)
             Text(note).foregroundStyle(.secondary).padding(.horizontal, 28)
@@ -188,6 +218,17 @@ struct Browser<Item, Row: View>: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 12)
+            } else if let hoverTint {
+                // List adds its own horizontal gutters even with zero row insets.
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(matches, id: key) { item in
+                            ActivityRow(tint: hoverTint) { row(item) }
+                            Divider().padding(.horizontal, 28)
+                        }
+                    }
+                }
+                .id(reversed)
             } else {
                 List(matches, id: key) { item in
                     row(item)
@@ -195,6 +236,7 @@ struct Browser<Item, Row: View>: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 28, bottom: 4, trailing: 28))
                 }
+                .id(reversed)
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
             }

@@ -17,6 +17,7 @@ struct BranchRow: View {
                 Text("Current").font(.caption.bold()).foregroundStyle(.teal)
                     .padding(.horizontal, 10).padding(.vertical, 4).background(.teal.opacity(0.12), in: Capsule())
             }
+            CopyButton(value: name, label: "Copy branch name")
         }
     }
 }
@@ -33,10 +34,7 @@ struct RemoteRow: View {
             }
             Spacer()
             if remote.url != nil {
-                Button("Copy address", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(remote.address, forType: .string)
-                }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Copy displayed address")
+                CopyButton(value: remote.address, label: "Copy displayed address")
             }
         }
     }
@@ -69,28 +67,48 @@ extension Commit {
     var searchText: String { "\(title) \(author) \(id)" }
 }
 
+struct CommitLink: View {
+    let commit: Commit
+    let commits: [Commit]
+    var merge: Merge?
+
+    var body: some View {
+        NavigationLink(value: CommitRoute(initial: commit, commits: commits)) {
+            CommitRow(commit: commit, merge: merge)
+        }
+        .contextMenu {
+            Button("Copy commit ID", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(commit.id, forType: .string)
+            }
+        }
+    }
+}
+
 struct CommitRow: View {
     let commit: Commit
     var merge: Merge?
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: merge == nil ? "circle.inset.filled" : "arrow.triangle.merge")
-                .foregroundStyle(.indigo)
+            TileIcon(symbol: merge == nil ? "point.topleft.down.to.point.bottomright.curvepath" : "arrow.triangle.merge",
+                     tint: merge == nil ? .indigo : .teal)
             VStack(alignment: .leading, spacing: 6) {
-                Text(commit.title).font(.headline)
+                Text(commit.title).font(.headline).lineLimit(2).help(commit.title)
                 if let merge {
                     Text("\(count(merge.count, "commit")) from \(merge.branch ?? "an unnamed branch")")
                         .foregroundStyle(.indigo)
                 }
                 HStack {
-                    Text(commit.author)
+                    Text(commit.author).lineLimit(1)
                     Text("·")
                     Text(Date(timeIntervalSince1970: commit.timestamp), style: .date)
                 }.foregroundStyle(.secondary)
             }
             Spacer()
-            Text(commit.shortID).font(.body.monospaced()).foregroundStyle(.secondary)
+            Text(commit.shortID).font(.caption.monospaced()).foregroundStyle(.secondary)
+                .padding(.horizontal, 7).padding(.vertical, 4)
+                .background(.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
                 .help(commit.id)
         }
     }
@@ -100,17 +118,25 @@ struct FileLink: View {
     let path, title, icon: String
     let tint: Color
     let caption: String
+    var fraction: Double?
 
     var body: some View {
         NavigationLink(value: path) {
             HStack(spacing: 14) {
-                Image(systemName: icon).foregroundStyle(tint)
+                TileIcon(symbol: icon, tint: tint)
                 Text(title).font(.headline).lineLimit(2).truncationMode(.middle)
                 Spacer()
-                Text(caption).foregroundStyle(.secondary)
+                if let fraction {
+                    GeometryReader { area in
+                        Capsule().fill(tint.opacity(0.12)).overlay(alignment: .leading) {
+                            Capsule().fill(tint.gradient).frame(width: area.size.width * fraction)
+                        }
+                    }.frame(width: 84, height: 6).accessibilityHidden(true)
+                }
+                Text(caption).foregroundStyle(.secondary).monospacedDigit()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }
     }
 }
 
@@ -127,6 +153,7 @@ struct StartPage: View {
                     ForEach(data.guides, id: \.path) { guide in
                         Divider()
                         FileLink(path: guide.path, title: guide.title, icon: "book", tint: .teal, caption: guide.path)
+                            .buttonStyle(InteractiveStyle(tint: .teal, inset: 8))
                     }
                 }.panel()
                 VStack(alignment: .leading, spacing: 18) {
@@ -136,6 +163,7 @@ struct StartPage: View {
                         Divider()
                         FileLink(path: file.path, title: file.path, icon: "chevron.left.forwardslash.chevron.right",
                                  tint: .indigo, caption: count(file.lines, "line") + " · " + count(file.changes, "change"))
+                            .buttonStyle(InteractiveStyle(tint: .indigo, inset: 8))
                     }
                 }.panel()
             }.padding(28)

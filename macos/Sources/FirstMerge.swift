@@ -54,13 +54,19 @@ struct Welcome: View {
     let choose: () -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label("First Merge", systemImage: "arrow.triangle.branch")
-        } description: {
+        VStack(spacing: 18) {
+            ProjectMark(size: 86)
+            Text("First Merge").font(.system(size: 36, weight: .bold, design: .rounded))
             Text("Explore a local Git repository and find your first contribution.")
-        } actions: {
-            Button("Open Repository…", action: choose).buttonStyle(.borderedProminent)
+                .foregroundStyle(.secondary).font(.title3)
+            Button("Open Repository…", systemImage: "folder", action: choose)
+                .buttonStyle(PrimaryActionStyle()).padding(.top, 8)
+            Label("Read only  ·  Works offline", systemImage: "lock")
+                .font(.callout).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RadialGradient(colors: [.indigo.opacity(0.13), .clear],
+                                   center: .center, startRadius: 10, endRadius: 410))
     }
 }
 
