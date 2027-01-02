@@ -169,3 +169,27 @@ pub struct StarterFile {
     /// Whether tests for it were found.
     pub has_tests: bool,
 }
+
+/// The original message and changed files relative to the first parent.
+#[derive(Debug)]
+pub struct CommitDetail {
+    pub message: String,
+    pub parent: Option<String>,
+    pub files: Vec<ChangedFile>,
+}
+
+/// Missing blob IDs describe additions and deletions respectively.
+#[derive(Debug)]
+pub struct ChangedFile {
+    pub path: String,
+    pub before: Option<String>,
+    pub after: Option<String>,
+    pub submodule: bool,
+}
+
+#[derive(Debug)]
+pub enum BlobText {
+    Text(String),
+    Binary,
+    TooLarge,
+}

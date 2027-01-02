@@ -1,3 +1,4 @@
+pub mod commit_detail;
 pub mod commits;
 pub mod error;
 pub mod file_history;

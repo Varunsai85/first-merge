@@ -7,7 +7,7 @@ what to build next.
 
 ## What the app is
 
-A cross-platform desktop app (Linux, macOS, Windows) for **beginners who want to contribute to
+A macOS-first desktop app (Linux and Windows later) for **beginners who want to contribute to
 open source**. Point it at a git repository and it helps you understand the project: its
 history, merges, modules and architecture, and where to start.
 
@@ -20,35 +20,27 @@ well enough to make my first contribution?"**
 | Topic | Decision |
 |---|---|
 | Name | `first-merge` (display name: First Merge) |
-| Language | Rust |
-| Architecture | Cargo workspace: a UI-free `core` library plus front ends that use it |
+| Languages | Rust for repository analysis and CLI, Swift for macOS |
+| Architecture | Cargo workspace: a UI-free `core` library, CLI and static library for SwiftUI |
 | Git library | `gix` (gitoxide): pure Rust, so cross-platform builds are simpler, and fast on big repos |
-| UI framework | **GPUI** with **GPUI Kit** (`gpui-kit` 1.1.0, exact version pinned). Upgrade on purpose, in small steps. |
+| UI framework | SwiftUI on macOS 14+. |
 | License | Apache-2.0 |
 | Scope | Read-only at first: no checkout, commit or push |
 
-### Why GPUI (decided 2026-12-26)
+### macOS first (2027-01-02)
 
-- The app stays all Rust, is fast, and `gpui-kit` brings 75+ modern components: virtual lists,
-  tables, trees, charts, Markdown, dialogs, tooltips, light and dark themes.
-- It's young and changes often, so pin the exact version (`gpui-kit = "=1.1.0"`). That doesn't pin its
-  companion crates (`gpui-base`, `gpui-component`, `gpui-component-macros`, `gpui-kit-assets`): only
-  `Cargo.lock` keeps those at 1.1.0. After a plain `cargo update`, set them back with
-  `cargo update <crate> --precise 1.1.0`.
-- It builds on macOS with only the Command Line Tools; full Xcode isn't needed. Linux and Windows
-  haven't been tried yet.
-- Claude writes all of `app/`. The owner doesn't want to learn UI code, and keeps writing the parts
-  of `core/` that need thinking.
-
-Because the core is separate from the UI, this choice isn't permanent.
+The first release targets macOS with native SwiftUI navigation, menus and folder selection.
+The assistant handles UI work. The owner keeps writing the parts of `core/` that need thinking.
+`macos/bridge/` is a Rust static library with a small C interface. Swift decodes JSON responses
+and releases each result with `fm_free`. Keep transport and UI dependencies outside `core/`.
 
 ## Architecture rule
 
 The project has two parts, the brain and the face:
 
 - **`core/`** reads and analyzes git and returns plain Rust structs.
-  **It must never import UI code** (`gpui`, `egui`, `tauri`...).
-- **`cli/`** and **`app/`** call the core and display the results.
+  **It must never import UI code** (including SwiftUI).
+- **`macos/`** and **`cli/`** display results from the core.
 
 Design rules for the core:
 
@@ -71,6 +63,7 @@ first-merge/
 │   │   ├── model.rs           ← RepoSummary, HeadState, BranchInfo, RemoteInfo, CommitInfo…
 │   │   ├── repo.rs            ← Repo::open(), summary(): HEAD, branches, remotes
 │   │   ├── commits.rs         ← walk history, changed files per commit
+│   │   ├── commit_detail.rs  ← full commit messages, changed files and historical blobs
 │   │   ├── merges.rs          ← merge commits: which branch, how many commits
 │   │   ├── modules.rs         ← modules from Cargo.toml / package.json / go.mod / folders
 │   │   ├── hotspots.rs        ← most-changed files, files that change together
@@ -81,17 +74,14 @@ first-merge/
 │   └── tests/                 ← tests that build small temporary git repos
 ├── cli/                       ← package `first-merge-cli`, command `first-merge`
 │   └── src/main.rs            ← subcommands: info, log, modules, hotspots…
-└── app/                       ← package `first-merge-app`, the desktop app
-    └── src/
-        ├── main.rs            ← starts the app: menus, shortcuts, window
-        ├── workspace.rs       ← the window: opening a repo, and which screen to show
-        ├── start_page.rs      ← the "Where do I start?" page
-        ├── document.rs        ← the page that shows one file: Markdown or code
-        ├── load.rs            ← reads a repo through the core (runs in the background)
-        └── text.rs            ← turns core data into words
+└── macos/
+    ├── Sources/               ← SwiftUI workspace, reader and repository models
+    ├── bridge/                ← Rust static library and C header
+    ├── build.sh               ← builds a local .app in target/
+    └── test.sh                ← checks Swift calls against this checkout
 ```
 
-## Current state (as of 2026-12-29; check the actual files before relying on it)
+## Current state (as of 2027-01-02; check the actual files before relying on it)
 
 - Dependencies are added, and the command is named `first-merge`.
 - `first-merge info` works: HEAD, branches and remotes (`repo.rs`).
@@ -106,11 +96,14 @@ first-merge/
   (`onboarding.rs`).
 - Going online (GitHub issues) is postponed. The owner sees issues as the main way to choose what to
   work on, so it comes back later.
-- The app opens a repo (button, cmd/ctrl-O, or a path as argument) and shows the "Where do I start?"
-  page. Clicking a row opens the file: Markdown is formatted, code is coloured.
+- The app opens a repo (button, cmd-O, or a path as argument) and shows an overview of local
+  branches, remotes, modules and recent commits. The sidebar also offers merge history,
+  hotspots and onboarding. Open files from onboarding or hotspots to read Markdown or code.
+  Press cmd-R to refresh. Module and file data reflect the latest commit.
 - Links to other files open in the app, web links in the browser. Images from the web aren't loaded,
   because the app has no network client.
-- Next: show the history of the open file beside it (`file_history.rs` in the core has it already).
+- The Commits page opens first-parent diffs alongside the full message and other recent commits.
+- The Mac reader shows up to 30 changes beside the file. History loads independently.
 - The CLI's arguments and commands are in `cli/src/cli.rs`, its text formatting in `format.rs`.
 - Core tests build temporary git repos; shared helpers are in `core/tests/common/mod.rs`.
 
@@ -154,12 +147,12 @@ Optional later: GitHub API integration ("good first issue", PR links) and LLM su
 modules. The core app must work offline and without accounts.
 
 Performance notes for the app: do git work in a background task, show commits in a
-virtualized list (GPUI's `uniform_list` or the equivalent), and consider caching results
+lazy list (SwiftUI `List`), and consider caching results
 (for example in SQLite) for big repos. Leave drawing the commit graph (lanes, colours) until
 a flat list already works, since it's the hardest UI part.
 
-Packaging later: `.app`/`.dmg` on macOS, `.msi` on Windows, AppImage/`.deb` on Linux
-(`cargo-packager` or `cargo-bundle`, or Tauri's bundler if Tauri is chosen).
+The local .app uses ad hoc signing. Before public distribution, set the final bundle ID,
+sign with Developer ID and notarize the release.
 
 ## Naming conventions
 
@@ -190,13 +183,7 @@ cargo build
 cargo test
 cargo clippy
 cargo run -p first-merge-cli -- info --repo /path/to/some/repo
-cargo run -p first-merge-app -- /path/to/some/repo
-```
-
-To check the app's looks without clicking by hand, build it with the `driver` feature. It reads
-commands from stdin, such as `click`, `scroll` and `screenshot`:
-
-```sh
-printf 'wait 1000\nscreenshot /tmp/app.png\nquit\n' \
-  | GPUI_KIT_DRIVER=stdin cargo run -p first-merge-app --features driver -- /path/to/some/repo
+./macos/test.sh
+./macos/build.sh
+open -n "target/First Merge.app" --args "$PWD"
 ```

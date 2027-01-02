@@ -43,23 +43,51 @@ Every feature has to help answer it.
 - **Beginners first.** If a feature needs git expertise to understand, it isn't finished.
 - **Safe to explore.** It only reads your repo. It doesn't check out, commit or push.
 - **Works offline.** The core app needs no account and no internet connection.
-- **Cross-platform.** It's meant for Linux, macOS and Windows.
+- **macOS first.** Linux and Windows are longer-term goals.
 
 ## Status
 
-First Merge is at a very early stage. The rest of "What it will do" is still planned.
+First Merge is at an early stage.
 
-- **The desktop app** shows what to read before contributing and which files are good to start
-  with, and opens them. So far it has only been tried on macOS.
-- **The command-line tool** shows the same, plus where a repository's HEAD is pointing, its branches
-  and remotes, its latest commits, what each merge brought in, the modules it's made of, the files
-  that change most, and the history of any one file.
+- **The desktop app** opens with an overview of local branches, configured remotes,
+  module sizes and recent commits. Use the sidebar to filter these lists, explore merges,
+  browse frequently changed files or find guides and starter files. Open a file to see
+  its contents and recent history together.
+- **The command-line tool** provides the same repository analysis in the terminal.
 
-To try them, install [Rust](https://rustup.rs) and run this from the project folder:
+## Run on macOS
+
+Use macOS 14 or later, [Rust](https://rustup.rs) and the Apple Command Line Tools
+with Swift 6. From the project folder, build and open the native app.
 
 ```sh
-cargo run -p first-merge-app -- /path/to/some/repo
+./macos/build.sh
+open "target/First Merge.app"
+```
 
+Press ⌘O to choose a repository. To open a specific folder at launch, run
+`open -n "target/First Merge.app" --args "$PWD"`. Module and file data reflect the latest commit. Press ⌘R to refresh.
+Toggle the clock button to show or hide up to 30 changes.
+Select a commit under Recent changes to see its diff for just the open file.
+Choose Latest file to return to the current committed version.
+
+Select a row in Commits to inspect its diff and full message. Choose another commit
+in the lower-right list to switch in place. Drag either divider to resize the panes.
+Diffs compare against the first parent. The initial commit starts from an empty tree.
+Renames appear as deletions and additions. Binary files, non-UTF-8 files and files larger
+than 1 MiB show a notice instead of a text diff.
+
+The build targets the current Mac architecture and uses an ad hoc signature for local use.
+A public download still needs a Developer ID signature and notarization.
+
+Run `cargo test` for the default Rust packages and `./macos/test.sh` for Swift integration
+checks against this checkout.
+
+## Try the CLI
+
+With Rust installed, run these commands from the project folder.
+
+```sh
 cargo run -p first-merge-cli -- start --repo /path/to/some/repo
 cargo run -p first-merge-cli -- info --repo /path/to/some/repo
 cargo run -p first-merge-cli -- log --repo /path/to/some/repo
@@ -71,11 +99,12 @@ cargo run -p first-merge-cli -- history src/main.rs --repo /path/to/some/repo
 
 ## How it's built
 
-First Merge is written in Rust and split into three parts:
+The native Mac app and the CLI share a Rust library.
 
 - **`core/`** reads and analyzes git repositories. It contains no UI code.
 - **`cli/`** is the terminal command that displays the results.
-- **`app/`** is the desktop app, made with [GPUI Kit](https://gpui-kit.com).
+- **`macos/Sources/`** contains the SwiftUI app.
+- **`macos/bridge/`** links the Rust library into Swift via a C interface with JSON responses.
 
 ## License
 
